@@ -81,6 +81,7 @@ p_ligas = _pagina("ligas", "Ligas", "emoji_events", "ligas")
 p_torneos = _pagina("torneos", "Torneos", "military_tech", "torneos")
 p_cypher = _pagina("cypher", "Cypher", "mic", "cypher")
 p_ascenso = _pagina("ascenso", "Ascenso", "trending_up", "ascenso")
+p_ladder_ascenso = _pagina("ladder_ascenso", "Ladder de Ascenso", "stairs", "ladder-ascenso")
 p_rankings = _pagina("rankings", "Histórico", "leaderboard", "rankings")
 p_elo = _pagina("elo", "Ranking Elo", "speed", "elo")
 p_prediccion = _pagina("prediccion", "Predicción", "psychology", "prediccion")
@@ -123,6 +124,7 @@ st.session_state["_pages"] = {
     "torneos":    p_torneos,
     "cypher":     p_cypher,
     "ascenso":    p_ascenso,
+    "ladder_ascenso": p_ladder_ascenso,
 
     "elo":        p_elo,
     "calidad":    p_calidad,
@@ -154,7 +156,7 @@ pg = st.navigation({
     "Inicio": [p_inicio],
     "Análisis": [p_analisis, p_mundial, p_replays, p_meta, p_ficha_pokemon, p_social, p_estilo, p_logros_analisis, p_rachas, p_estadisticas_replay, p_score_xtream],
     "Jugadores": [p_jugadores, p_trayectoria, p_trayectoria_ligas, p_perfiles, p_tickets, p_wrapped, p_tcg, p_headtohead],
-    "Competencia": [p_en_curso, p_reglamento, p_rankings, p_ligas, p_torneos, p_mis_torneos, p_cypher, p_ascenso, p_seeding],
+    "Competencia": [p_en_curso, p_reglamento, p_rankings, p_ligas, p_torneos, p_mis_torneos, p_cypher, p_ascenso, p_ladder_ascenso, p_seeding],
     # Sección grande para eventos fuera de la competencia regular. Cada evento es una subsección (página):
     # hoy Roleplay; el Torneo 100 se suma aquí cuando esté la info.
     "Torneos especiales": [p_roleplay, p_mafias],

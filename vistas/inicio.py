@@ -83,6 +83,8 @@ GRUPOS = [
              ["📋 Tabla por fecha", "🏆 Podio de cada fecha", "📊 Victorias y score"]),
             ("ascenso", "⬆️", "Ascenso",
              ["📋 Tabla por evento de ascenso", "🏁 Final de cada Tier", "📊 Victorias y score"]),
+            ("ladder_ascenso", "🪜", "Ladder de Ascenso",
+             ["🪜 Puntaje por actividad en torneos", "🎬 Ratio de replays del último año", "🚫 Walkover en ligas y filtros"]),
             ("seeding", "🌱", "Seeding de Torneo",
              ["🏅 Ranking de entrada por Elo", "🌱 Bracket con seeding estándar", "🥊 Probabilidad de cruces"]),
         ],
