@@ -371,6 +371,13 @@ def _render_tiermaker_html(jugadores: list, formatos: list, paises: list) -> str
     }}
     .tm-card.tm-hidden {{ display: none; }}
     .tm-card.tm-dragging {{ opacity: .35; }}
+    /* barra que marca dónde va a caer la carta */
+    .tm-card.tm-antes::after, .tm-card.tm-despues::after {{
+      content: ''; position: absolute; top: -2px; bottom: -2px; width: 4px;
+      border-radius: 2px; background: #2ecc71; pointer-events: none;
+    }}
+    .tm-card.tm-antes::after {{ left: -6px; }}
+    .tm-card.tm-despues::after {{ right: -6px; }}
     .tm-row-drop.tm-dragover, #tm-pool.tm-dragover {{ background: #1e3348; }}
 
     #tm-empty-msg {{ font-size: 12px; color: #7f8c9a; padding: 6px 2px; }}
@@ -395,7 +402,7 @@ def _render_tiermaker_html(jugadores: list, formatos: list, paises: list) -> str
   <div id="tm-board"></div>
 
   <div id="tm-pool-wrap">
-    <div id="tm-pool-title">Jugadores sin clasificar (arrastrá cada uno a su tier)</div>
+    <div id="tm-pool-title">Jugadores sin clasificar (arrastrá cada uno a su tier; ya puestos, arrastralos para ordenarlos)</div>
     <div id="tm-pool"></div>
     <div id="tm-empty-msg" style="display:none">No hay jugadores que cumplan estos filtros.</div>
   </div>
@@ -416,6 +423,8 @@ def _render_tiermaker_html(jugadores: list, formatos: list, paises: list) -> str
   // player id -> ubicación actual: 'pool' o el id del tier
   const location = {{}};
   PLAYERS.forEach(p => location[p.nombre] = 'pool');
+  // orden en que se dibujan las cartas (dentro de cada tier y del pool); cambia al soltarlas
+  let order = PLAYERS.map(p => p.nombre);
 
   function playerById(nombre) {{
     return PLAYERS.find(p => p.nombre === nombre);
@@ -457,7 +466,7 @@ Liga vigente: ${{p.ligas.map(l => l.n).join(', ')}}`;
       e.dataTransfer.setData('text/plain', p.nombre);
       card.classList.add('tm-dragging');
     }});
-    card.addEventListener('dragend', () => card.classList.remove('tm-dragging'));
+    card.addEventListener('dragend', () => {{ card.classList.remove('tm-dragging'); limpiarMarcas(); }});
     return card;
   }}
 
@@ -498,15 +507,50 @@ Liga vigente: ${{p.ligas.map(l => l.n).join(', ')}}`;
     }});
   }}
 
+  // Carta delante de la cual quedaría lo soltado en (x, y); null = al final de la fila/pool.
+  function cartaSiguiente(zona, x, y) {{
+    const cartas = zona.querySelectorAll('.tm-card:not(.tm-hidden):not(.tm-dragging)');
+    for (const c of cartas) {{
+      const r = c.getBoundingClientRect();
+      if (y < r.top || (y <= r.bottom && x < r.left + r.width / 2)) return c;
+    }}
+    return null;
+  }}
+
+  function limpiarMarcas() {{
+    document.querySelectorAll('.tm-antes, .tm-despues')
+      .forEach(c => c.classList.remove('tm-antes', 'tm-despues'));
+  }}
+
   function attachDropZone(el, tierId) {{
-    el.addEventListener('dragover', e => {{ e.preventDefault(); el.classList.add('tm-dragover'); }});
-    el.addEventListener('dragleave', () => el.classList.remove('tm-dragover'));
+    el.addEventListener('dragover', e => {{
+      e.preventDefault();
+      el.classList.add('tm-dragover');
+      limpiarMarcas();
+      const sig = cartaSiguiente(el, e.clientX, e.clientY);
+      if (sig) sig.classList.add('tm-antes');
+      else {{
+        const cartas = el.querySelectorAll('.tm-card:not(.tm-hidden):not(.tm-dragging)');
+        if (cartas.length) cartas[cartas.length - 1].classList.add('tm-despues');
+      }}
+    }});
+    el.addEventListener('dragleave', e => {{
+      if (el.contains(e.relatedTarget)) return;
+      el.classList.remove('tm-dragover');
+      limpiarMarcas();
+    }});
     el.addEventListener('drop', e => {{
       e.preventDefault();
       el.classList.remove('tm-dragover');
+      const sig = cartaSiguiente(el, e.clientX, e.clientY);
+      limpiarMarcas();
       const nombre = e.dataTransfer.getData('text/plain');
-      if (nombre) {{
+      if (nombre && playerById(nombre)) {{
         location[nombre] = tierId;
+        order = order.filter(n => n !== nombre);
+        const i = sig ? order.indexOf(sig.dataset.name) : -1;
+        if (i >= 0) order.splice(i, 0, nombre);
+        else order.push(nombre);
         renderAll();
       }}
     }});
@@ -539,7 +583,8 @@ Liga vigente: ${{p.ligas.map(l => l.n).join(', ')}}`;
     pool.innerHTML = '';
 
     let visiblesEnPool = 0;
-    PLAYERS.forEach(p => {{
+    order.forEach(nombre => {{
+      const p = playerById(nombre);
       const card = makeCard(p);
       const loc = location[p.nombre];
       if (loc === 'pool') {{
@@ -569,6 +614,7 @@ Liga vigente: ${{p.ligas.map(l => l.n).join(', ')}}`;
 
   document.getElementById('tm-clear').addEventListener('click', () => {{
     PLAYERS.forEach(p => location[p.nombre] = 'pool');
+    order = PLAYERS.map(p => p.nombre);
     renderAll();
   }});
 
@@ -610,7 +656,7 @@ Liga vigente: ${{p.ligas.map(l => l.n).join(', ')}}`;
 def show():
     st.title("Tier Maker de Jugadores")
     st.caption(
-        "Arrastrá a cada jugador al tier que le corresponda. Filtrá el pool por "
+        "Arrastrá a cada jugador al tier que le corresponda (también podés reordenarlos dentro de la fila). Filtrá el pool por "
         "formato, tier jugado, partidas mínimas o winrate antes de acomodarlos, "
         "y exportá el resultado final como imagen PNG. La imagen exportada solo "
         "incluye el tablero (no los filtros)."
