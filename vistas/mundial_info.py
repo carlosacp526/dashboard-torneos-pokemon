@@ -382,7 +382,7 @@ MONOTYPE1_TIPOS = {
     ,81:"GRANDE",82:"MEDIANO",83:"GRANDE",77:"SPECIAL",84: "GRANDE",85:"MEDIANO",86:"SPECIAL"
     ,87:"MEDIANO",88:"SPECIAL",
     89:"MEDIANO",90:"GRANDE",91:"SPECIAL" ,92:"MEDIANO"  # CHAMPIONS BSS M-C, 16 jugadores
-,93:"MEDIANO" ,94:"MEDIANO" }
+,93:"MEDIANO" ,94:"MEDIANO" ,97:"MEDIANO",98:"GRANDE"}
 MONOTYPE1_POSICIONES = {
     # >>> Estructura: N_Torneo → { "FORMATO": {jugador: "Posición", ...}, ... }
     # Un mismo torneo puede tener SINGLES, DOBLES y/o VGC.
@@ -1104,6 +1104,54 @@ MONOTYPE1_POSICIONES = {
         
                 }}
         
+,
+
+97: {
+              "DOBLES": {
+
+                        "D'AllFather":   "Campeón",
+                "Draco axel": "Subcampeón",
+                "JaLax":     "Top4",
+                "Saga":     "Top4",
+        
+                "Chonarthas":     "Top8",
+                "EmperorGambit":     "Top8",
+                "LABIAMG":     "Top8",
+                "LobilloS":     "Top8",
+          
+        
+                }} 
+
+
+        
+,
+
+98: {
+              "DOBLES": {
+                "MafiaPolar6242":   "Campeón",
+                "Okari958": "Subcampeón",
+                "Bloody Cheese":     "Top4",
+                "Edgardvgc2189":     "Top4",
+        
+                "Ger":     "Top8",
+                "Joscake":     "Top8",
+                "SasoriVzla7":     "Top8",
+                "ShinkaHMA":     "Top8",
+        
+        
+                "Angelowos":     "Top16",
+                "Chonarthas":     "Top16",
+                "Chris FPS":     "Top16",
+                "D'AllFather":     "Top16",
+                "darkam580":     "Top16",
+                "Elin beacil":     "Top16",
+                "Necroz":     "Top16",
+                "The.Ultracheese":     "Top16",
+        
+                }} 
+
+
+        ,
 
 
 
