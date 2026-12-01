@@ -116,10 +116,10 @@ def glifo_check(d, p):
     d.line([(71, 102), (78, 110), (91, 93)], fill=s, width=4, joint="curve")
 
 
-def glifo_top5(d, p):
+def glifo_top7(d, p):
     s = p["shine"]
     _texto_centrado(d, (80, 89), "TOP", _font(10), s)
-    _texto_centrado(d, (80, 107), "5", _font(26), s)
+    _texto_centrado(d, (80, 107), "7", _font(26), s)
 
 
 def _glifo_cifra(d, p, cifra, rotulo):
@@ -154,7 +154,7 @@ GLIFOS = {
     "LI17": glifo_dos_estrellas,   # Doble MVP
     "LI18": glifo_remontada,       # Remontada de Temporada
     "LI19": glifo_check,           # Jornada Perfecta
-    "LI20": glifo_top5,            # Top 5 Constante
+    "LI20": glifo_top7,            # Top 7 Constante
     "VI25": lambda d, p: _glifo_cifra(d, p, "25", "FORMATO"),
     "VI26": lambda d, p: _glifo_cifra(d, p, "8", "RACHA"),
     "SP24": lambda d, p: _glifo_cifra(d, p, "VS", "x3"),

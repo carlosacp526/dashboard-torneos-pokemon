@@ -305,7 +305,7 @@ LOGROS = [
 {"id":"ES23","num":211,"cat":"Estrategia","rareza":"Bronce","icon":"🔍","xp":100, "name":"Curioso",              "desc":"Juega 3+ formatos especiales (Formato_esp) distintos en total"},
 {"id":"ES24","num":212,"cat":"Estrategia","rareza":"Bronce","icon":"🔒","xp":100, "name":"Primer Monotype Ganado","desc":"Gana una batalla en un torneo Monotype"},
 {"id":"LI19","num":213,"cat":"Ligas","rareza":"Bronce","icon":"✅","xp":100, "name":"Jornada Perfecta",      "desc":"Gana todas sus batallas de una jornada de liga (3 o más), sin ningún Walk Over a favor"},
-{"id":"LI20","num":214,"cat":"Ligas","rareza":"Bronce","icon":"🔝","xp":100, "name":"Top 5 Constante",       "desc":"No sale del top 5 de la tabla en ninguna jornada de una temporada de liga terminada"},
+{"id":"LI20","num":214,"cat":"Ligas","rareza":"Bronce","icon":"🔝","xp":100, "name":"Top 7 Constante",       "desc":"No sale del top 7 de la tabla en ninguna jornada de una temporada de liga terminada"},
 {"id":"PA12","num":215,"cat":"Participación","rareza":"Bronce","icon":"2️⃣","xp":50, "name":"Segunda Vuelta",     "desc":"Participa en su segundo torneo"},
 {"id":"PR12","num":216,"cat":"Progresión","rareza":"Bronce","icon":"🏅","xp":50,  "name":"5 Logros",             "desc":"Desbloquea 5 logros en total"},
 {"id":"PR13","num":217,"cat":"Progresión","rareza":"Bronce","icon":"💠","xp":50,  "name":"XP 500",               "desc":"Acumula 500 puntos XP"},
@@ -1110,7 +1110,7 @@ def evaluar_logros(
     r["LI17"] = pq in _lx["mvp_consec"]
     r["LI18"] = pq in _lx["remontada"]
     r["LI19"] = pq in _lx["perfecta"]
-    r["LI20"] = pq in _lx["top5"]
+    r["LI20"] = pq in _lx["top7"]
     # SOCIAL
     r["SO01"] = any('PJS' in str(l).upper() for l in ligas_jugadas)
     if any('PES' in str(l).upper() for l in ligas_jugadas):
@@ -2281,7 +2281,7 @@ def evaluar_logros(
     _d("LI17", texto="MVP en 2 jornadas seguidas de la misma temporada" if r["LI17"] else None)
     _d("LI18", texto="Fuera del top 3 a mitad de temporada y terminó en el top 3" if r["LI18"] else None)
     _d("LI19", texto="Ganó todas sus batallas (3+) de una jornada de liga sin Walk Over" if r["LI19"] else None)
-    _d("LI20", texto="No salió del top 5 en ninguna jornada de una temporada de liga terminada" if r["LI20"] else None)
+    _d("LI20", texto="No salió del top 7 en ninguna jornada de una temporada de liga terminada" if r["LI20"] else None)
     _d("PR11", xp_total, 5000, f"{xp_total} XP acumulado")
     _d("PA11", texto="10+ torneos distintos sin dar ningún Walkover propio" if r["PA11"] else None)
     _d("ES20", umbral=3, texto="3+ tiers distintos en un mismo mes" if r["ES20"] else None)

@@ -379,10 +379,10 @@ def precalcular_logros_ligas(_df_raw):
       escalada    subió 2+ posiciones en una sola jornada
       remontada   fuera del top 3 a mitad de una temporada TERMINADA y la cerró en el top 3
       perfecta    ganó todas sus batallas (3+) de una jornada, sin ningún Walk Over
-      top5        no salió del top 5 en ninguna jornada de una temporada TERMINADA de 5+ jornadas
+      top7        no salió del top 7 en ninguna jornada de una temporada TERMINADA de 5+ jornadas
     Todo es histórico: una vez cumplido no se pierde."""
     out = {"mvps": {}, "mvp_consec": set(), "lider": set(), "escalada": set(), "remontada": set(),
-           "perfecta": set(), "top5": set()}
+           "perfecta": set(), "top7": set()}
     try:
         _, df_liga = build_base_liga(_df_raw)
         base_j, df_j = build_base_jornada(df_liga)
@@ -422,8 +422,8 @@ def precalcular_logros_ligas(_df_raw):
                 out["escalada"].add(key(a))
             if not en_curso and mitad in r.index and r[mitad] > 3 and r.iloc[-1] <= 3:
                 out["remontada"].add(key(a))
-            if not en_curso and len(todas) >= 5 and len(r) == len(todas) and (r <= 5).all():
-                out["top5"].add(key(a))
+            if not en_curso and len(todas) >= 5 and len(r) == len(todas) and (r <= 7).all():
+                out["top7"].add(key(a))
     return out
 
 def obtener_banner(liga):
