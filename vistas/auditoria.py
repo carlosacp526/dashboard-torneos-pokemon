@@ -194,6 +194,9 @@ REPLAYS_FORMATO_ACEPTADOS = {
     "https://replay.pokemonshowdown.com/gen9nationaldexdoubles-2527050077",    # T59 Mar vs Okari958 (DOU)
     "https://replay.pokemonshowdown.com/gen9randombattle-2667569331",          # T81 lexodia vs Minipapus
     "https://replay.pokemonshowdown.com/gen9randombattle-2701249837-3bxqh86t03bvcuxun7o6sy2ipjpmeg8pw",   # T88 EmperorGambit vs Minipapus
+    # T98: CHAMPIONS MEGA EVOLUTION jugado con el link de VGC Reg M-C
+    "https://replay.pokemonshowdown.com/gen9championsvgc2026regmc-2721781602-gyrfml2d64vnkhfjivggy5wrl3qt35opw",   # Semifinal Okari958 vs Bloody Cheese
+    "https://replay.pokemonshowdown.com/gen9championsvgc2026regmc-2721791613-ghiadp34k2wj4ce4lpbikxq18f1ph7wpw",   # Final MafiaPolar6242 vs Okari958
 }
 
 
