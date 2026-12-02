@@ -526,11 +526,12 @@ def generar_pdf_jugador(
 
     sy -= 3; hline(cv, xC+6, sy, CC_W-12); sy -= 8
 
-    # Tier — TODOS sin cap
-    txt(cv, "WINRATE POR TIER", lx, sy, size=6.5, col=C_SUBTEXT, font="Helvetica-Bold"); sy -= 13
+    # Tier — los 25 más jugados (para que no se salga de la tarjeta), ordenados por winrate
+    txt(cv, "WINRATE POR TIER (TOP 25)", lx, sy, size=6.5, col=C_SUBTEXT, font="Helvetica-Bold"); sy -= 13
     tier_wr = wr_rows(player_matches, 'Tier')
     if tier_wr:
-        for tier, (wr, nb) in sorted(tier_wr.items(), key=lambda x:-x[1][0]):
+        _top25 = sorted(tier_wr.items(), key=lambda x: -x[1][1])[:25]
+        for tier, (wr, nb) in sorted(_top25, key=lambda x:-x[1][0]):
             skill_row(cv, lx, sy, tier, wr, BAR_W, col=C_BLUE if wr>=50 else C_ORANGE, n_bat=nb); sy -= 13
     else:
         txt(cv, "Sin datos", lx, sy, size=7, col=C_SUBTEXT, font="Helvetica"); sy -= 13
