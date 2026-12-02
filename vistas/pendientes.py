@@ -528,7 +528,9 @@ def show():
                         return p
                 if lg == 'LIGA':
                     # Banner por temporada (Aka_evento, ej. PGST1 -> banners_ligas/banner_PGST1.png)
-                    aka = str(row.get('Aka_evento', '')).strip()
+                    # La fila del calendario ya viene agrupada: no trae Aka_evento, pero su
+                    # '_evento' es justamente el Aka_evento (ej. PGST1).
+                    aka = str(row.get('Aka_evento', '') or row.get('_evento', '')).strip()
                     if aka and aka not in ('nan', 'None'):
                         for ext in ('png', 'PNG', 'jpg', 'jpeg'):
                             p = f"banners_ligas/banner_{aka}.{ext}"
