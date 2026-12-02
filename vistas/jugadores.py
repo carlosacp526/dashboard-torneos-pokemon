@@ -79,7 +79,7 @@ def stat_box(c, x, y, w, h, label, value, col=None):
     col = col or C_BLUE
     rrect(c, x, y, w, h, r=5, fill_col=C_PANEL)
     rrect(c, x, y+h-3, w, 3, r=2, fill_col=col)
-    txt(c, str(value), x+w/2, y+h/2+1, size=14, col=C_TEXT, font="Helvetica-Bold", anchor="center")
+    txt(c, str(value), x+w/2, y+h/2-2.5, size=14, col=C_TEXT, font="Helvetica-Bold", anchor="center")
     txt(c, label,      x+w/2, y+3,     size=6,  col=C_SUBTEXT, font="Helvetica", anchor="center")
 
 def skill_row(c, lx, y, label, pct, bar_w, bar_h=7, col=None, n_bat=None):
