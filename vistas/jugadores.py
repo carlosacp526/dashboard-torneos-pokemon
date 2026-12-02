@@ -108,12 +108,144 @@ def _es_jugador(col, query):
     return col.astype(str).str.strip().str.lower() == str(query).strip().lower()
 
 
+def _elo_promedio_3m(elo_filas, player_query):
+    """Elo promedio por mes de los últimos 3 meses del historial: [(etiqueta, elo, n_partidas), ...].
+    Un mes sin partidas del jugador repite su último Elo conocido. None si no hay datos."""
+    import pandas as pd
+    if elo_filas is None or len(elo_filas) == 0:
+        return None
+    f = elo_filas.copy()
+    f["Fecha"] = pd.to_datetime(f["Fecha"], errors="coerce")
+    f = f.dropna(subset=["Fecha"])
+    if f.empty:
+        return None
+    q = str(player_query).strip().lower()
+    a = f[f["Jugador_A"].astype(str).str.strip().str.lower() == q][["Fecha", "Rating_A_NEW"]]
+    a = a.rename(columns={"Rating_A_NEW": "r"})
+    b = f[f["Jugador_B"].astype(str).str.strip().str.lower() == q][["Fecha", "Rating_B_NEW"]]
+    b = b.rename(columns={"Rating_B_NEW": "r"})
+    j = pd.concat([a, b]).sort_values("Fecha")
+    if j.empty:
+        return None
+    j["mes"] = j["Fecha"].dt.to_period("M")
+    ult = f["Fecha"].max().to_period("M")
+    meses = [ult - 2, ult - 1, ult]
+    nombres = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
+    out, ultimo = [], None
+    previo = j[j["mes"] < meses[0]]
+    if not previo.empty:
+        ultimo = float(previo["r"].iloc[-1])
+    for m in meses:
+        d = j[j["mes"] == m]
+        if not d.empty:
+            ultimo = float(d["r"].mean())
+        out.append((f"{nombres[m.month-1]} {str(m.year)[2:]}", ultimo, len(d)))
+    if all(v is None for _, v, _ in out):
+        return None
+    # primeros meses sin dato (jugador nuevo): se rellenan con el primer valor conocido
+    primero = next(v for _, v, _ in out if v is not None)
+    return [(l, primero if v is None else v, n) for l, v, n in out]
+
+
+def _pokemon_mas_usado(player_query):
+    """(nombre, % de sus replays) del Pokémon que más usa, leído del caché de scouting; None si no hay."""
+    import pickle
+    ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "scouting_cache.pkl")
+    with open(ruta, "rb") as fh:
+        datos = pickle.load(fh)["datos"]
+    q = str(player_query).strip().lower()
+    for k, v in datos.items():
+        if str(k).strip().lower() == q:
+            top = (v.get("replay") or {}).get("pokemon_top") or []
+            if top:
+                return top[0][0], float(top[0][1])
+    return None
+
+
+def _dibujar_bloques_col_a(cv, xA, BY, BH, CA_W, player_query, elo_filas):
+    cx = xA + CA_W / 2
+    bx, bw = xA + 6, CA_W - 12
+    y_top = BY + BH - 6 - 105 - 10          # debajo de la foto
+
+    # ── Elo promedio últimos 3 meses ──
+    datos = _elo_promedio_3m(elo_filas, player_query)
+    h1 = 150
+    if datos:
+        rrect(cv, bx, y_top - h1, bw, h1, r=6, fill_col=C_PANEL2)
+        txt(cv, "ELO PROMEDIO", cx, y_top - 13, size=7, col=C_ACCENT, font="Helvetica-Bold", anchor="center")
+        txt(cv, "ULTIMOS 3 MESES", cx, y_top - 22, size=5.5, col=C_SUBTEXT, font="Helvetica", anchor="center")
+        vals = [v for _, v, _ in datos]
+        actual = vals[-1]; delta = actual - vals[0]
+        txt(cv, f"{actual:.0f}", cx, y_top - 46, size=18, col=C_GOLD, font="Helvetica-Bold", anchor="center")
+        col_d = C_GREEN if delta >= 0 else C_RED
+        txt(cv, f"{'+' if delta >= 0 else ''}{delta:.0f} en 3 meses", cx, y_top - 57, size=6,
+            col=col_d, font="Helvetica-Bold", anchor="center")
+        # gráfico
+        gx0, gx1 = bx + 14, bx + bw - 14
+        gy0, gy1 = y_top - h1 + 22, y_top - 80
+        lo, hi = min(vals), max(vals)
+        pad = max((hi - lo) * 0.35, 8)
+        lo -= pad; hi += pad
+        pts = []
+        for i, v in enumerate(vals):
+            px_ = gx0 + (gx1 - gx0) * i / 2
+            py_ = gy0 + (gy1 - gy0) * (v - lo) / (hi - lo)
+            pts.append((px_, py_))
+        # área bajo la línea
+        sf(cv, C_BLUE); cv.saveState()
+        try:
+            cv.setFillAlpha(0.22)
+        except Exception:
+            pass
+        pth = cv.beginPath(); pth.moveTo(pts[0][0], gy0)
+        for x_, y_ in pts: pth.lineTo(x_, y_)
+        pth.lineTo(pts[-1][0], gy0); pth.close()
+        cv.drawPath(pth, fill=1, stroke=0); cv.restoreState()
+        # línea base y línea del Elo
+        ss(cv, C_LINE); cv.setLineWidth(0.4); cv.line(gx0 - 6, gy0, gx1 + 6, gy0)
+        ss(cv, C_BLUE); cv.setLineWidth(1.6)
+        for (x1_, y1_), (x2_, y2_) in zip(pts, pts[1:]):
+            cv.line(x1_, y1_, x2_, y2_)
+        for (x_, y_), (lab, v, n) in zip(pts, datos):
+            sf(cv, C_GOLD); cv.circle(x_, y_, 2.6, fill=1, stroke=0)
+            txt(cv, f"{v:.0f}", x_, y_ + 6, size=6.5, col=C_TEXT, font="Helvetica-Bold", anchor="center")
+            txt(cv, lab, x_, gy0 - 9, size=5.5, col=C_SUBTEXT, font="Helvetica", anchor="center")
+            txt(cv, f"{n} part." if n else "sin part.", x_, gy0 - 16, size=4.8, col=C_SUBTEXT,
+                font="Helvetica", anchor="center")
+        y_top = y_top - h1 - 10
+
+    # ── Pokémon más usado ──
+    try:
+        top = _pokemon_mas_usado(player_query)
+    except Exception:
+        top = None
+    if top:
+        nombre, pct = top
+        h2 = 112
+        rrect(cv, bx, y_top - h2, bw, h2, r=6, fill_col=C_PANEL2)
+        txt(cv, "POKEMON MAS USADO", cx, y_top - 13, size=6.5, col=C_ACCENT, font="Helvetica-Bold", anchor="center")
+        try:
+            from vistas.replays import _get_pokemon_img
+            img = _get_pokemon_img(nombre)
+        except Exception:
+            img = None
+        if img:
+            try:
+                cv.drawImage(ImageReader(img), cx - 31, y_top - 84, width=62, height=62,
+                             preserveAspectRatio=True, mask='auto')
+            except Exception:
+                pass
+        txt(cv, nombre[:18], cx, y_top - h2 + 22, size=8, col=C_TEXT, font="Helvetica-Bold", anchor="center")
+        txt(cv, f"{pct:.1f}% de sus replays", cx, y_top - h2 + 11, size=6.5, col=C_GOLD,
+            font="Helvetica-Bold", anchor="center")
+
+
 def generar_pdf_jugador(
     player_query, player_matches, p_stats_quick,
     ligas_jugador, torneos_jugador,
     campeonatos_liga, campeonatos_torneo,
     wo_partidas, score_ligas_df, score_torneos_df, rivales_df,
-    desbloqueados=None,
+    desbloqueados=None, elo_filas=None,
 ):
     import pandas as pd
     buf = io.BytesIO()
@@ -143,7 +275,7 @@ def generar_pdf_jugador(
     # BODY LAYOUT
     BY = MARGIN
     BH = PH - HDR - 6 - MARGIN*2
-    CA_W = 88; CB_W = 182; CC_W = 198
+    CA_W = 118; CB_W = 182; CC_W = 198
     CD_W = PW - MARGIN*2 - CA_W - CB_W - CC_W - 12
     xA = MARGIN; xB = xA+CA_W+4; xC = xB+CB_W+4; xD = xC+CC_W+4
 
@@ -153,7 +285,7 @@ def generar_pdf_jugador(
     p = buscar_imagen_jugador(player_query)
     if p:
         try:
-            fh = min(CA_W*1.15, BH-22)
+            fh = min(CA_W*1.15, BH-22, 105)
             cv.drawImage(ImageReader(p), xA+4, BY+BH-fh-6,
                          width=CA_W-8, height=fh,
                          preserveAspectRatio=True, mask='auto')
@@ -201,6 +333,12 @@ def generar_pdf_jugador(
                         pass
                 txt(cv, ultima_liga, xA+CA_W/2, BY+6, size=6.5, col=C_SUBTEXT,
                     font="Helvetica", anchor="center")
+
+    # COL A — hueco central: Elo promedio (3 meses) + Pokémon más usado
+    try:
+        _dibujar_bloques_col_a(cv, xA, BY, BH, CA_W, player_query, elo_filas)
+    except Exception:
+        pass
 
     # COL B STATS
     rrect(cv, xB, BY, CB_W, BH, r=8, fill_col=C_PANEL)
@@ -1840,6 +1978,7 @@ def show():
                         score_torneos_df  = score_t,
                         rivales_df        = rivales_df_pdf,
                         desbloqueados     = desbloqueados_pdf,
+                        elo_filas         = _data_filas_pdf if '_data_filas_pdf' in dir() else None,
                     )
                     for _k in [k for k in st.session_state.keys() if str(k).startswith("_pdf_")]:
                         del st.session_state[_k]
