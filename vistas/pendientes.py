@@ -189,7 +189,10 @@ def construir_mensaje(jugador: str, batallas: pd.DataFrame,
         eventos_ids = []          # eventos distintos (torneo/liga) contra este rival
         for row in filas_rival:
             evento  = _nombre_evento(row)
-            formato = str(row.get('Tier', ''))
+            # Nombre del tier: Tier_capa2 si existe y trae valor; si no, el Tier de siempre.
+            formato = str(row.get('Tier_capa2', '')).strip() if 'Tier_capa2' in row.index else ''
+            if formato in ('', 'nan', 'None', 'NaT'):
+                formato = str(row.get('Tier', ''))
             fecha_m = str(row.get('Fecha_max', ''))[:10] if 'Fecha_max' in row.index else ''
             ronda   = str(row.get('round', ''))
             n_t     = str(row.get('N_Torneo', '')).replace('.0', '') if pd.notna(row.get('N_Torneo')) else ''
@@ -519,7 +522,18 @@ def show():
                     p = obtener_banner_torneo(int(row['N_Torneo']))
                     if p:
                         return p
+                if lg == 'ASCENSO':
+                    p = "bannercypheryascenso/TORNEO ASCENSO IM.jpeg"   # el mismo de la página Ascenso
+                    if os.path.exists(p):
+                        return p
                 if lg == 'LIGA':
+                    # Banner por temporada (Aka_evento, ej. PGST1 -> banners_ligas/banner_PGST1.png)
+                    aka = str(row.get('Aka_evento', '')).strip()
+                    if aka and aka not in ('nan', 'None'):
+                        for ext in ('png', 'PNG', 'jpg', 'jpeg'):
+                            p = f"banners_ligas/banner_{aka}.{ext}"
+                            if os.path.exists(p):
+                                return p
                     cat = str(row.get('Ligas_categoria', ''))
                     if cat and cat not in ('nan', ''):
                         p = obtener_banner(cat)
