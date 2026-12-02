@@ -862,6 +862,18 @@ Al anotarte con tu número en la planilla de la liga, confirmas que leíste y ac
             solo_con_num = st.checkbox("Solo con número", value=True)
         with col_s1:
             opciones = con_numero if solo_con_num else todos_jugadores
+
+            def _sel_todos(_op=list(opciones)):
+                st.session_state["wa_jugadores_sel"] = _op
+
+            def _sel_ninguno():
+                st.session_state["wa_jugadores_sel"] = []
+
+            _b1, _b2, _ = st.columns([1, 1, 3])
+            _b1.button("✅ Seleccionar todos", on_click=_sel_todos, key="wa_btn_todos",
+                       width="stretch")
+            _b2.button("🧹 Quitar todos", on_click=_sel_ninguno, key="wa_btn_ninguno",
+                       width="stretch")
             seleccionados = st.multiselect(
                 "Jugadores",
                 options=opciones,
