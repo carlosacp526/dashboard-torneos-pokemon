@@ -523,7 +523,7 @@ def show():
                     if p:
                         return p
                 if lg == 'ASCENSO':
-                    p = "bannercypheryascenso/TORNEO ASCENSO IM.jpeg"   # el mismo de la página Ascenso
+                    p = "bannercypheryascenso/TORNEO ASCENSO.png"   # el "normal" (sin IM)
                     if os.path.exists(p):
                         return p
                 if lg == 'LIGA':
