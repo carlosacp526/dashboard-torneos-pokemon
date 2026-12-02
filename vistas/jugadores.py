@@ -109,8 +109,9 @@ def _es_jugador(col, query):
 
 
 def _elo_promedio_3m(elo_filas, player_query):
-    """Elo promedio por mes de los últimos 3 meses del historial: [(etiqueta, elo, n_partidas), ...].
-    Un mes sin partidas del jugador repite su último Elo conocido. None si no hay datos."""
+    """Elo promedio por mes de los últimos 3 meses con actividad del jugador: [(etiqueta, elo, n_partidas), ...].
+    Termina en el mes de su última partida; un mes intermedio sin partidas repite el último Elo conocido.
+    None si no hay datos."""
     import pandas as pd
     if elo_filas is None or len(elo_filas) == 0:
         return None
@@ -128,7 +129,9 @@ def _elo_promedio_3m(elo_filas, player_query):
     if j.empty:
         return None
     j["mes"] = j["Fecha"].dt.to_period("M")
-    ult = f["Fecha"].max().to_period("M")
+    # El último mes es el de la última partida jugada del jugador: un mes nuevo solo entra
+    # cuando ya hay partidas realizadas de ese mes (no se muestra un mes vacío).
+    ult = j["mes"].max()
     meses = [ult - 2, ult - 1, ult]
     nombres = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
     out, ultimo = [], None
