@@ -4,7 +4,7 @@ Uso (desde Produccion/):
     python generar_presentacion_pgs.py                      # PGS T1 -> ../PRESENTACION_PGS_T1/
     python generar_presentacion_pgs.py --aka PGST1 --out ../PRESENTACION_PGS_T1
 
-Para cada jugador de la liga deja un PDF (solo la página 1 de la cartilla) y un PNG. Usa
+Para cada jugador de la liga deja un PNG (la página 1 de la cartilla). Usa
 `generar_pdf_jugador` de vistas/jugadores.py (la misma cartilla de la app); sin `desbloqueados`
 la función solo dibuja la página 1, así que no hace falta calcular los logros.
 """
@@ -135,8 +135,6 @@ def main():
         )
         base = pq.replace(" ", "_")
         doc = fitz.open(stream=pdf, filetype="pdf")
-        doc.select([0])                                   # solo la página 1
-        doc.save(os.path.join(out, f"{base}.pdf"))
         doc[0].get_pixmap(dpi=170).save(os.path.join(out, f"{base}.png"))
         doc.close()
         print(f"  ok  {pq}")
