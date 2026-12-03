@@ -29,7 +29,7 @@ def show():
         ligas_temporadas = sorted(
             {str(x) for x in base2['Liga_Temporada'].dropna().unique() if str(x).strip()},
             key=lambda t: (t[:3], int(re.search(r'(\d+)$', t).group(1)) if re.search(r'(\d+)$', t) else 0))
-        ligas = [l for l in ['PJS','PES','PSS','PMS','PCS','PGS','PLS'] if any(t.startswith(l) for t in ligas_temporadas)]
+        ligas = [l for l in ['PJS','PES','PSS','PMS','PGS','PBS','PCS','PLS'] if any(t.startswith(l) for t in ligas_temporadas)]
         ligas += sorted({t[:3] for t in ligas_temporadas} - set(ligas))
         tabs_ligas = st.tabs(ligas)
 

@@ -43,7 +43,7 @@ C_RED     = (220,  50,  50)
 C_SHADOW  = (  0,   0,   0, 120)
 
 # ── Ligas disponibles ─────────────────────────────────────────────
-LIGAS_STD = ["PMS", "PSS", "PJS", "PES", "PLS", "PGS"]
+LIGAS_STD = ["PMS", "PSS", "PJS", "PES", "PLS", "PGS", "PCS", "PBS"]
 
 
 def _load_img(path, size=None, fallback_color=(100,100,100)):

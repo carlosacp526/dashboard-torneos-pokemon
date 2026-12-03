@@ -17,10 +17,10 @@ import streamlit as st
 from utils import (load_data, normalize_columns, ensure_fields, build_base_liga, generar_tabla_temporada)
 
 LIGAS = {"PJS": "Junior", "PES": "Evolution", "PSS": "Senior", "PMS": "Master",
-         "PCS": "Challenger", "PLS": "Legends", "PGS": "Generations"}
-NIVEL = {"ASC": 0, "PJS": 1, "PES": 2, "PSS": 3, "PMS": 4, "PCS": 4.5, "PGS": 5, "PLS": 5}
+         "PBS": "Beginners", "PCS": "Challenger", "PLS": "Legends", "PGS": "Generations"}
+NIVEL = {"ASC": 0, "PJS": 1, "PES": 2, "PSS": 3, "PMS": 4, "PBS": 1.5, "PCS": 4.5, "PGS": 5, "PLS": 5}
 COLOR = {"ASC": "#27ae60", "DIR": "#7f8c8d", "PJS": "#1B7BD6", "PES": "#95C2EC", "PSS": "#E1C233",
-         "PMS": "#9AA0A6", "PCS": "#8e44ad", "PGS": "#C60210", "PLS": "#F5F5F5"}
+         "PMS": "#9AA0A6", "PBS": "#16a085", "PCS": "#8e44ad", "PGS": "#C60210", "PLS": "#F5F5F5"}
 SUBE, BAJA, IGUAL = "#2ecc71", "#e74c3c", "rgba(150,150,150,0.45)"
 SALE = "#f39c12"       # sale de las ligas (vuelve al Ascenso)
 MAX_ETAPAS = 7
@@ -317,7 +317,7 @@ def show():
         st.warning("Ningún jugador cumple esos filtros.")
         return
 
-    _leyenda([k for k in ["ASC", "PJS", "PES", "PSS", "PMS", "PCS", "PGS", "PLS"] if k in set(tx["de"]) | set(tx["a"])])
+    _leyenda([k for k in ["ASC", "PJS", "PES", "PSS", "PMS", "PBS", "PCS", "PGS", "PLS"] if k in set(tx["de"]) | set(tx["a"])])
     t_asc, t_desc = st.tabs(["⬆️ Rutas de ascenso", "⬇️ Rutas de descenso"])
 
     with t_asc:

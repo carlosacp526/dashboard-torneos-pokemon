@@ -30,7 +30,8 @@ ICONO_COMP = {"TORNEO": "⚔️", "LIGA": "🏟️", "ASCENSO": "🪜", "CYPHER"
 CAMPEON_MANUAL_TORNEO = {46: "darmanethan"}
 # colores de marca de cada liga (los mismos de la página Análisis); el 2.º valor es el color del texto sobre ese fondo
 COLOR_LIGA = {"PJS": ("#1359A0", "#fff"), "PSS": ("#E1C233", "#111"), "PES": ("#95C2EC", "#111"),
-              "PGS": ("#C60210", "#fff"), "PLS": ("#FFFFFF", "#111"), "PMS": ("#333333", "#fff")}
+              "PGS": ("#C60210", "#fff"), "PLS": ("#FFFFFF", "#111"), "PMS": ("#333333", "#fff"),
+              "PCS": ("#8e44ad", "#fff"), "PBS": ("#16a085", "#fff")}
 MUNDIALES = {46: "Mundial de Orígenes", 68: "Mundial de Generaciones"}   # torneos que son un Mundial
 COLOR_TIPO = {"TORNEO": ("#8e44ad", "#fff"), "ASCENSO": ("#27ae60", "#fff"), "CYPHER": ("#e84393", "#fff")}
 
@@ -548,7 +549,7 @@ def mostrar_trayectoria(df_raw=None, jugador_actual=None):
                 f'<div style="opacity:.75">Desde {_fmt_fecha(res["desde"])} hasta {_fmt_fecha(res["hasta"])} · {meses} meses en Poketubi</div></div></div>',
                 unsafe_allow_html=True)
     leyenda = "".join(f'<span class="tl-tag" style="background:{c};color:{t};border:1px solid rgba(255,255,255,.4)">{n}</span> '
-                      for n, (c, t) in [(k, COLOR_LIGA[k]) for k in ("PJS", "PSS", "PES", "PMS", "PGS", "PLS")] +
+                      for n, (c, t) in [(k, COLOR_LIGA[k]) for k in ("PJS", "PES", "PSS", "PMS", "PGS", "PBS", "PCS", "PLS")] +
                       [("Torneo", COLOR_TIPO["TORNEO"]), ("Ascenso", COLOR_TIPO["ASCENSO"]), ("Cypher", COLOR_TIPO["CYPHER"])])
     st.markdown(f'<div style="margin:2px 0 8px 0">{leyenda}</div>', unsafe_allow_html=True)
     m1, m2, m3, m4 = st.columns(4)

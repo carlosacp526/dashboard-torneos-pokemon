@@ -87,7 +87,7 @@ TAMANOS = [
 #  DATOS — Divisiones de Liga (jerarquía confirmada: menor → mayor)
 # ══════════════════════════════════════════════════════════════════
 
-DIVISIONES = ["PJS", "PES", "PSS", "PMS", "PLS"]
+LINEAS_DIVISIONES = [["PJS", "PES", "PSS", "PMS", "PGS"], ["PBS", "PCS", "PLS"]]
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -325,16 +325,18 @@ def show():
     # ══════════════════════════════════════════════════════════════
     with tab_ligas:
         st.markdown("#### Jerarquía de divisiones")
-        st.write("La Liga tiene 5 divisiones, ordenadas de menor a mayor. Cuantos más puntos vale tu "
-                 "división, más vale cada resultado en la clasificación general:")
+        st.write("La Liga tiene dos líneas de divisiones, cada una ordenada de menor a mayor. Cuantos más "
+                 "puntos vale tu división, más vale cada resultado en la clasificación general:")
 
-        flow_html = ""
-        for i, div in enumerate(DIVISIONES):
-            pts = PUNTAJES.get(div, {}).get("Campeón", "?")
-            flow_html += f'<span class="regl-flow-badge">{div} <span style="opacity:.6;font-weight:400;">({pts} pts campeón)</span></span>'
-            if i < len(DIVISIONES) - 1:
-                flow_html += '<span class="regl-flow-arrow">➜</span>'
-        st.markdown(f'<div class="regl-flow">{flow_html}</div>', unsafe_allow_html=True)
+        for linea in LINEAS_DIVISIONES:
+            flow_html = ""
+            for i, div in enumerate(linea):
+                pts = PUNTAJES.get(div, {}).get("Campeón")
+                nota = f"({pts} pts campeón)" if pts else "(puntaje por definir)"
+                flow_html += f'<span class="regl-flow-badge">{div} <span style="opacity:.6;font-weight:400;">{nota}</span></span>'
+                if i < len(linea) - 1:
+                    flow_html += '<span class="regl-flow-arrow">➜</span>'
+            st.markdown(f'<div class="regl-flow">{flow_html}</div>', unsafe_allow_html=True)
 
         st.markdown("#### Cómo se juega una temporada")
         st.write("Cada división juega su propia **Temporada** (Temporada 1, 2, 3...), dividida en "
@@ -359,14 +361,14 @@ def show():
                      "últimos 2 o 3) bajan a la división inferior la próxima temporada.")
 
         st.caption("La cantidad exacta de cupos de ascenso/descenso puede variar levemente de una "
-                  "temporada a otra. **PLS**, al ser la división más alta, no tiene ascenso por encima: "
-                  "solo se corona un Líder de temporada.")
+                  "temporada a otra. **PGS** y **PLS**, al ser la división más alta de cada línea, no "
+                  "tienen ascenso por encima.")
 
         st.markdown("---")
         st.markdown("#### Los 4 sistemas de competencia")
         cc1, cc2, cc3, cc4 = st.columns(4)
         with cc1:
-            st.markdown("**🏆 LIGA**\n\nTemporada regular por divisiones (PJS → PLS), con ascenso y "
+            st.markdown("**🏆 LIGA**\n\nTemporada regular por divisiones (PJS → PGS y PBS → PLS), con ascenso y "
                        "descenso entre ellas.")
         with cc2:
             st.markdown("**🥊 TORNEO**\n\nEventos puntuales de bracket, clasificados por tamaño "

@@ -97,7 +97,7 @@ def _imagen_base64(path: str):
 _score_por_jugador = score_promedio_por_jugador
 
 
-LIGAS_CATEGORIAS = ['PJS', 'PES', 'PSS', 'PMS', 'PLS', 'PGS']
+LIGAS_CATEGORIAS = ['PJS', 'PES', 'PSS', 'PMS', 'PLS', 'PGS', 'PCS', 'PBS']
 
 
 @st.cache_data(ttl=1800, show_spinner=False)
@@ -133,7 +133,8 @@ def _jugadores_liga_vigente(df: pd.DataFrame) -> set:
 
 
 COLOR_LIGA = {'PJS': ('#1359A0', '#fff'), 'PSS': ('#E1C233', '#111'), 'PES': ('#95C2EC', '#111'),
-              'PLS': ('#FFFFFF', '#111'), 'PMS': ('#333333', '#fff'), 'PGS': ('#C60210', '#fff')}
+              'PLS': ('#FFFFFF', '#111'), 'PMS': ('#333333', '#fff'), 'PGS': ('#C60210', '#fff'),
+              'PCS': ('#8e44ad', '#fff'), 'PBS': ('#16a085', '#fff')}
 
 
 @st.cache_data(ttl=1800, show_spinner=False)

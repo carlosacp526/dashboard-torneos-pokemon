@@ -241,6 +241,7 @@ def show():
     )
 
     LIGA_COLORS = {
+        "PCS": "#8e44ad", "PBS": "#16a085",
         # Colores extraídos EXACTOS del header de cada tabla de liga en
         # mundial/PUNTAJES_MUNDIAL3.png (muestreo de píxel real, no aproximado).
         "PJS": "#1359A0",  # azul — header real de PUNTAJES_MUNDIAL3.png
@@ -258,6 +259,7 @@ def show():
         "PJS": "Pokémon Junior Series", "PSS": "Pokémon Senior Series",
         "PES": "Pokémon Evolution Series", "PLS": "Pokémon Legends Series",
         "PMS": "Pokémon Master Series", "PGS": "Pokémon Generations Series",
+        "PCS": "Pokémon Challenger Series", "PBS": "Pokémon Beginners Series",
     }
 
     # -- Datos compartidos (se calculan una sola vez y se reutilizan tanto
@@ -415,7 +417,7 @@ def show():
     # -- Temporadas por Liga --------------------------------------------
     with tab_temp:
         if temp_liga.empty:
-            st.info("No se pudieron identificar temporadas de liga conocidas (PJS/PSS/PES/PLS/PMS).")
+            st.info("No se pudieron identificar temporadas de liga conocidas (PJS/PES/PSS/PMS/PGS/PBS/PCS/PLS).")
         else:
             col_chart, col_cards = st.columns([2, 1])
             with col_chart:
