@@ -151,7 +151,7 @@ LOGROS = [
     # ── SOCIAL (9) ───────────────────────────────────────────────────────────
     {"id":"SO01","num":65,"cat":"Social",       "rareza":"Bronce",    "icon":"👋","xp":100,  "name":"Bienvenido",            "desc":"Participa en la Liga Junior o Beginners"},
     {"id":"SO02","num":66,"cat":"Social",       "rareza":"Plata",     "icon":"🤝","xp":300,  "name":"Mentor",                "desc":"Participa en la Liga Senior o Challenger"},
-    {"id":"SO03","num":67,"cat":"Social",       "rareza":"Oro",       "icon":"🌟","xp":600,  "name":"Embajador",             "desc":"Participa en la Liga Master"},
+    {"id":"SO03","num":67,"cat":"Social",       "rareza":"Oro",       "icon":"🌟","xp":600,  "name":"Embajador",             "desc":"Participa en la Liga Master, Legends o Generations"},
     {"id":"SO04","num":68,"cat":"Social",       "rareza":"Plata",     "icon":"🤜","xp":400,  "name":"Fair Play",             "desc":"Sin Walk Over en 5 meses"},
     {"id":"SO05","num":69,"cat":"Social",       "rareza":"Oro",       "icon":"😇","xp":500,  "name":"Deportista",            "desc":"Sin Walk Over en contra en 6 meses"},
     {"id":"SO06","num":70,"cat":"Social",       "rareza":"Bronce",    "icon":"🎙️","xp":150,  "name":"Atleta",                "desc":"Sin Walk Over en contra en 1 un mes"},
@@ -2213,7 +2213,7 @@ def evaluar_logros(
     # SOCIAL
     _d("SO01", texto="Participó en una liga de entrada (Junior o Beginners) o superior" if r["SO01"] else None)
     _d("SO02", texto="Participó en Liga Senior o Challenger, o superior" if r["SO02"] else None)
-    _d("SO03", texto="Participó en Liga Master (PMS/PLS)" if r["SO03"] else None)
+    _d("SO03", texto="Participó en Liga Master, Legends o Generations" if r["SO03"] else None)
     _d("SO04", _meses_limpios, 5, f"{_meses_limpios} mes(es) sin dar Walkover")
     _d("SO05", _meses_limpios, 6, f"{_meses_limpios} mes(es) sin dar Walkover")
     _d("SO06", _meses_limpios, 1, f"{_meses_limpios} mes(es) sin dar Walkover")
