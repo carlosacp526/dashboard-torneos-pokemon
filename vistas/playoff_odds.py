@@ -1021,6 +1021,113 @@ def _simular_pgs(base_lt, jornadas, latest_stats, top_feat, model, avg_pokes, pa
     return pd.DataFrame(filas).sort_values(["Campeón", "Top 4"], ascending=False).reset_index(drop=True)
 
 
+def _simular_grupos_con_llave_parcial(base_nt, prob_df, avg_pokes, rondas, grupos, model, latest_stats,
+                                      top_feat, n_sims=1000, seed=42):
+    """Grupos todavía en juego y la llave ya con ALGUNOS jugadores puestos (los de grupos terminados).
+    Pasan los 2 primeros de cada grupo; los ya puestos quedan en su cupo y el resto se sortea en los
+    cupos libres (primero contra segundo, evitando repetir grupo cuando se puede). En cada ronda los
+    ganadores se cruzan en orden; si quedan impares, el último pasa directo."""
+    rng = np.random.default_rng(seed)
+    participantes = base_nt["Participante"].tolist()
+    idx = {p: i for i, p in enumerate(participantes)}
+    base = [base_nt[c].to_numpy(dtype=float) for c in
+            ("Victorias", "Juegos", "pokes_sobrevivientes", "poke_vencidos")]
+    duelos = [(idx[m["player1"]], idx[m["player2"]], m["prob_p1"])
+              for m in prob_df.to_dict("records") if m["player1"] in idx and m["player2"] in idx
+              for _ in range(m["n"])]
+    grupo_de = {p: g for g, miembros in enumerate(grupos) for p in miembros}
+    series_r1 = [[s["p1"], s["p2"]] for s in rondas[0]["series"]]
+    fijos = {p for s in series_r1 for p in s if p}
+    etapas = [r["nombre"] for r in rondas]
+
+    cache = {}
+    def serie(a, b):                      # al mejor de 3
+        if (a, b) not in cache:
+            cache[(a, b)] = float(model.predict_proba(make_pred_row(a, b, latest_stats, top_feat))[0][0])
+        return a if sum(rng.random() < cache[(a, b)] for _ in range(3)) >= 2 else b
+
+    cuenta = {p: Counter() for p in participantes}
+    clasif = Counter()
+    for _ in range(n_sims):
+        v, jg, sob, venc = (a.copy() for a in base)
+        for (i1, i2, p1), d in zip(duelos, rng.random(len(duelos))):
+            w, l = (i1, i2) if d < p1 else (i2, i1)
+            v[w] += 1; jg[w] += 1; jg[l] += 1
+            sw, vw = avg_pokes.get(participantes[w], (3.0, 3.0))
+            sl, vl = avg_pokes.get(participantes[l], (3.0, 3.0))
+            sob[w] += sw; venc[w] += vw; sob[l] += sl; venc[l] += vl
+        with np.errstate(divide="ignore", invalid="ignore"):
+            pos = {participantes[k]: i for i, k in enumerate(_orden_por_score(v, jg, sob, venc))}
+        primeros, segundos = [], []
+        for miembros in grupos:
+            orden = sorted(miembros, key=lambda p: pos.get(p, 10**9))
+            # si el grupo ya tiene gente puesta en la llave, esos clasificaron de verdad
+            pasan = [p for p in orden if p in fijos]
+            pasan += [p for p in orden if p not in fijos][:max(0, 2 - len(pasan))]
+            pasan.sort(key=lambda p: pos.get(p, 10**9))
+            primeros += pasan[:1]; segundos += pasan[1:2]
+        for p in primeros + segundos:
+            clasif[p] += 1
+
+        libres1 = [p for p in rng.permutation(primeros).tolist() if p not in fijos]
+        libres2 = [p for p in rng.permutation(segundos).tolist() if p not in fijos]
+
+        def tomar(prefiere, otra, rival):
+            for bolsa in (prefiere, otra):
+                for i, p in enumerate(bolsa):
+                    if rival is None or grupo_de.get(p) != grupo_de.get(rival):
+                        return bolsa.pop(i)
+            for bolsa in (prefiere, otra):
+                if bolsa:
+                    return bolsa.pop(0)
+            return None
+
+        llave = [list(s) for s in series_r1]
+        for s in llave:                                  # primero los rivales de los ya puestos
+            for lado in (0, 1):
+                if s[lado] is None and s[1 - lado] is not None:
+                    es_primero = s[1 - lado] in primeros
+                    s[lado] = tomar(libres2 if es_primero else libres1,
+                                    libres1 if es_primero else libres2, s[1 - lado])
+        for s in llave:
+            if s[0] is None and s[1] is None:
+                s[0] = tomar(libres1, libres2, None)
+                s[1] = tomar(libres2, libres1, s[0])
+
+        avanzan = []
+        for a, b in llave:
+            if a is None or b is None:
+                if a or b:
+                    avanzan.append(a or b)
+                continue
+            g = serie(a, b)
+            cuenta[b if g == a else a][etapas[0]] += 1
+            avanzan.append(g)
+        for ridx in range(1, len(etapas)):
+            sig = []
+            for i in range(0, len(avanzan) - 1, 2):
+                a, b = avanzan[i], avanzan[i + 1]
+                g = serie(a, b)
+                cuenta[b if g == a else a][etapas[ridx]] += 1
+                sig.append(g)
+            if len(avanzan) % 2:
+                sig.append(avanzan[-1])
+            avanzan = sig
+        if len(avanzan) == 1:
+            cuenta[avanzan[0]]["Campeón"] += 1
+
+    columnas = ["Campeón"] + list(reversed(etapas))
+    filas = []
+    for p in participantes:
+        fila = {"Jugador": p, "Clasifica a eliminatoria": round(100 * clasif[p] / n_sims, 1)}
+        for c in columnas:
+            fila[c] = round(100 * cuenta[p][c] / n_sims, 1)
+        fila["No clasifica"] = round(100 * (n_sims - clasif[p]) / n_sims, 1)
+        filas.append(fila)
+    odds = pd.DataFrame(filas).sort_values(["Campeón", "Clasifica a eliminatoria"], ascending=False)
+    return odds.reset_index(drop=True), columnas + ["No clasifica"]
+
+
 def _cargar_modelo(df_raw):
     with st.spinner("Cargando modelo..."):
         cache, status = load_model(df_raw)
@@ -1392,7 +1499,34 @@ def _show_torneo(df_raw, trained, results, top_feat, latest_stats, best_name, le
         s["p1"] is None and s["p2"] is None for s in rondas[0]["series"]
     )
 
-    if bracket_sin_arrancar:
+    # Llave con algunos nombres puestos pero grupos sin terminar: simular primero los grupos
+    grupos_pend = []
+    ronda_pend = _sin_placeholders(pend_nt)
+    if rondas and not bracket_sin_arrancar and not ronda_pend.empty \
+            and (ronda_pend["round"].apply(get_round_order) < RONDA_MIN_BRACKET).any():
+        grupos_pend = _inferir_grupos(df_torneo_full)
+
+    if grupos_pend and len(grupos_pend) * 2 <= len(rondas[0]["series"]) * 2:
+        st.info(f"La fase de grupos todavía no terminó. La simulación juega los grupos pendientes, pasan los "
+                f"2 primeros de cada uno de los {len(grupos_pend)} grupos, y los cupos libres de "
+                f"{rondas[0]['nombre']} se sortean (los jugadores ya puestos en la llave se mantienen). "
+                f"Es una estimación: el cruce real puede variar.")
+        avg = {p: _avg_pokes(p, latest_stats) for p in base_nt["Participante"]}
+        with st.spinner(f"Simulando {n_sims} torneos completos..."):
+            odds_df, cols = _sim_cacheada(
+                ("torneo_grupos_parcial", f"{league}{nt}", mod_sel, n_sims, _firma_datos(), len(pend_nt)),
+                _simular_grupos_con_llave_parcial,
+                (base_nt, prob_df, avg, rondas, grupos_pend, model, latest_stats, top_feat, n_sims))
+        fav = odds_df.iloc[0]
+        st.success(f"🏆 Favorito a Campeón: **{fav['Jugador']}** ({fav['Campeón']}% de las simulaciones).")
+        st.subheader(f"Probabilidad de podio — {nombre_torneo}")
+        fig = px.bar(odds_df, x="Jugador", y=cols, title=f"Etapa máxima alcanzada — {n_sims} torneos simulados")
+        fig.update_layout(barmode="stack", xaxis_tickangle=-45, legend_title="Etapa", yaxis_title="Probabilidad %")
+        st.plotly_chart(fig, width="stretch")
+        st.dataframe(odds_df, width="stretch", hide_index=True, height=420)
+        st.download_button("📥 Descargar odds (CSV)", odds_df.to_csv(index=False).encode("utf-8"),
+                           f"playoff_odds_{league.lower()}_{nt}.csv", "text/csv")
+    elif bracket_sin_arrancar:
         _mostrar_torneo_hibrido(base_nt, prob_df, rondas, model, latest_stats, top_feat,
                                  n_sims, nombre_torneo, nt, mod_sel, pend_nt, df_torneo_full)
     elif rondas:
