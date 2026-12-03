@@ -30,6 +30,10 @@ def _build_live_stats(_df_raw, tiers_modelo, ventanas_modelo, top_feat):
     desaparecido correría todas las columnas y rompería el alineamiento.
     """
     df, df_pend_raw = _prep(_df_raw)
+    # cruces de llave sin rival definido ("Pendiente") no se pueden predecir
+    for col in ("player1", "player2"):
+        if col in df_pend_raw.columns:
+            df_pend_raw = df_pend_raw[df_pend_raw[col].astype(str).str.strip().str.lower() != "pendiente"]
     typical_max_rep = build_typical_max_rep(df[df["Walkover"] == 0])
     df = add_match_context(df, typical_max_rep)
     df_pend = add_match_context(df_pend_raw.copy(), typical_max_rep)
