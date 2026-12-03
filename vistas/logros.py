@@ -1038,6 +1038,19 @@ def evaluar_logros(
                 continue
             jornadas_jugador = set(pm_l[pm_l['_lt'] == lt]['_jornada']) - {''}
             jornadas_totales = set(df_liga_all[df_liga_all['_lt'] == lt]['_jornada']) - {''}
+            # PGS: hay cortes (tras J5 sigue el Top 8 y tras J8 el Top 4), así que a cada jugador solo
+            # se le exigen las jornadas que le tocaban: J1-J5 y las demás en las que fue emparejado.
+            # Se evalúa recién con la temporada terminada (antes no se sabe quién sigue).
+            if lt.startswith('PGS'):
+                d_lt = df_liga_all[df_liga_all['_lt'] == lt]
+                if 'Walkover' in d_lt.columns and (d_lt['Walkover'] == -1).any():
+                    continue
+                mias = d_lt[(d_lt['player1'].astype(str).str.strip().str.lower() == pq) |
+                            (d_lt['player2'].astype(str).str.strip().str.lower() == pq)]
+                exigidas = {f'J{i}' for i in range(1, 6)} | (set(mias['_jornada']) - {''})
+                if exigidas <= jornadas_jugador:
+                    return True
+                continue
             # Piso de 8 jornadas (no 3): varias temporadas (PLST1, PMST4-7)
             # solo tienen 5 jornadas en total, lo que volvía este logro
             # trivial para esas ligas cortas — con datos reales, bajarlo a
