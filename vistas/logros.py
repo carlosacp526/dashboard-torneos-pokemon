@@ -92,7 +92,7 @@ LOGROS = [
     {"id":"VI12","num":22,"cat":"Victorias",    "rareza":"Oro",       "icon":"⚔️","xp":800,  "name":"Centurión de Batallas", "desc":"Gana 100 partidas en total"},
     {"id":"VI13","num":23,"cat":"Victorias",    "rareza":"Legendario","icon":"💎","xp":1600, "name":"Perfección",            "desc":"Gana un torneo sin perder ninguna partida"},
     {"id":"VI14","num":24,"cat":"Victorias",    "rareza":"Plata",     "icon":"🎯","xp":350,  "name":"Verdugo de Élite",      "desc":"Derrota a 5 jugadores con Campeonato en algún torneo"},
-    {"id":"VI15","num":25,"cat":"Victorias",    "rareza":"Oro",       "icon":"🗡️","xp":700,  "name":"Asesino de Gigantes",   "desc":"Derrota a 3 campeones de la PMS"},
+    {"id":"VI15","num":25,"cat":"Victorias",    "rareza":"Oro",       "icon":"🗡️","xp":700,  "name":"Asesino de Gigantes",   "desc":"Derrota a 3 campeones de la PMS, PGS, PCS o PLS"},
     {"id":"VI16","num":26,"cat":"Victorias",    "rareza":"Plata",     "icon":"💀","xp":400,  "name":"Sin Compasión",         "desc":"Gana una partida con 6 Pokémon sobrevivientes"},
     {"id":"VI17","num":27,"cat":"Victorias",    "rareza":"Plata",     "icon":"🔄","xp":600,  "name":"Remontada Épica",       "desc":"Gana una partida con 1 Pokémon sobreviviente"},
     {"id":"VI18","num":28,"cat":"Victorias",    "rareza":"Plata",     "icon":"😅","xp":650,  "name":"Clutch",                "desc":"Gana una partida con 0 Pokémon vivos"},
@@ -149,8 +149,8 @@ LOGROS = [
     {"id":"LI10","num":160,"cat":"Ligas",       "rareza":"Oro",       "icon":"🗓️","xp":700,  "name":"Temporada Perfecta",    "desc":"Juega todas las jornadas programadas de una temporada de Liga"},
     {"id":"LI11","num":161,"cat":"Ligas",       "rareza":"Plata",     "icon":"🔗","xp":500,  "name":"Racha de Jornadas",     "desc":"Juega 6 jornadas consecutivas de Liga sin faltar ninguna"},
     # ── SOCIAL (9) ───────────────────────────────────────────────────────────
-    {"id":"SO01","num":65,"cat":"Social",       "rareza":"Bronce",    "icon":"👋","xp":100,  "name":"Bienvenido",            "desc":"Participa en la Liga Junior"},
-    {"id":"SO02","num":66,"cat":"Social",       "rareza":"Plata",     "icon":"🤝","xp":300,  "name":"Mentor",                "desc":"Participa en la Liga Senior"},
+    {"id":"SO01","num":65,"cat":"Social",       "rareza":"Bronce",    "icon":"👋","xp":100,  "name":"Bienvenido",            "desc":"Participa en la Liga Junior o Beginners"},
+    {"id":"SO02","num":66,"cat":"Social",       "rareza":"Plata",     "icon":"🤝","xp":300,  "name":"Mentor",                "desc":"Participa en la Liga Senior o Challenger"},
     {"id":"SO03","num":67,"cat":"Social",       "rareza":"Oro",       "icon":"🌟","xp":600,  "name":"Embajador",             "desc":"Participa en la Liga Master"},
     {"id":"SO04","num":68,"cat":"Social",       "rareza":"Plata",     "icon":"🤜","xp":400,  "name":"Fair Play",             "desc":"Sin Walk Over en 5 meses"},
     {"id":"SO05","num":69,"cat":"Social",       "rareza":"Oro",       "icon":"😇","xp":500,  "name":"Deportista",            "desc":"Sin Walk Over en contra en 6 meses"},
@@ -176,10 +176,10 @@ LOGROS = [
     {"id":"SP11","num":84,"cat":"Especial",     "rareza":"Oro",       "icon":"💀","xp":1000, "name":"El Inmortal",           "desc":"No pierdas más de 10 partidas en liga en una temporada"},
     {"id":"SP12","num":85,"cat":"Especial",     "rareza":"Bronce",    "icon":"🌅","xp":200,  "name":"Mortal",                "desc":"No pierdas más de 15 partidas en liga en una temporada"},
     {"id":"SP13","num":86,"cat":"Especial",     "rareza":"Bronce",    "icon":"🌙","xp":100,  "name":"Plebeyo",               "desc":"No pierdas más de 20 partidas en liga en una temporada"},
-    {"id":"SP14","num":87,"cat":"Especial",     "rareza":"Oro",       "icon":"🏁","xp":700,  "name":"El Último en Pie",      "desc":"Gana una de las ligas PJS, PES, PSS , PMS o PLS"},
+    {"id":"SP14","num":87,"cat":"Especial",     "rareza":"Oro",       "icon":"🏁","xp":700,  "name":"El Último en Pie",      "desc":"Gana una de las ligas PJS, PES, PSS, PMS, PGS, PBS, PCS o PLS"},
     {"id":"SP15","num":88,"cat":"Especial",     "rareza":"Plata",     "icon":"🦅","xp":250,  "name":"Role Play",             "desc":"Participa en torneo NAT DEX DOBLES"},
     {"id":"SP16","num":89,"cat":"Especial",     "rareza":"Bronce",    "icon":"💀","xp":50,   "name":"Novato Feliz",          "desc":"Pierde una batalla"},
-    {"id":"SP17","num":90,"cat":"Especial",     "rareza":"Legendario","icon":"💯","xp":1600, "name":"Leyendas de Ligas",     "desc":"Participa en la Liga Legends"},
+    {"id":"SP17","num":90,"cat":"Especial",     "rareza":"Legendario","icon":"💯","xp":1600, "name":"Leyendas de Ligas",     "desc":"Participa en la Liga Legends o Generations"},
     # ── PROGRESIÓN (9) ───────────────────────────────────────────────────────
     {"id":"PR01","num":92,"cat":"Progresión",   "rareza":"Bronce",    "icon":"🥉","xp":100,  "name":"Coleccionista Bronce",  "desc":"Desbloquea 10 logros de rareza Bronce"},
     {"id":"PR02","num":93,"cat":"Progresión",   "rareza":"Plata",     "icon":"🥈","xp":300,  "name":"Coleccionista Plata",   "desc":"Desbloquea 10 logros de rareza Plata"},
@@ -837,10 +837,11 @@ def evaluar_logros(
     _campeones_derrotados = _verdugo_elite_set()
     r["VI14"] = len(_campeones_derrotados) >= 5
 
-    # VI15: Asesino de Gigantes — derrotar a 3 campeones de la PMS
+    # VI15: Asesino de Gigantes — derrotar a 3 campeones de la PMS, PGS, PCS o PLS
     CAMPEONES_PMS = [
-        "Luigillanos", "Joscake","Angello77","Lautaro","Darmanethan"
-        # agregar más aquí
+        "Luigillanos", "Joscake","Angello77","Lautaro","Darmanethan",   # PMS
+        "car10seduard0",                                              # PLS
+        # agregar aquí los campeones de PGS y PCS cuando terminen
     ]
     def _asesino_gigantes_set():
         derrotados = set()
@@ -952,7 +953,7 @@ def evaluar_logros(
     ligas_std = {str(l) for l in todas_ligas_}
     #r["LI01"] = len(ligas_jugadas) > 0 and ligas_jugadas >= ligas_std if ligas_std else False
     r["LI01"] = len({
-        liga for liga in ["PJS", "PES", "PSS", "PMS", "PLS"]
+        liga for liga in ["PJS", "PES", "PSS", "PMS", "PLS", "PBS", "PCS", "PGS"]
         if any(liga in str(l).upper() for l in ligas_jugadas)
      }) >= 2
 
@@ -1076,25 +1077,29 @@ def evaluar_logros(
     r["LI11"] = _racha_jornadas()
 
     # ── LI12: Ascenso Confirmado — jugó primero en una categoría de Liga y
-    # más tarde en una superior. Jerarquía calcada de SO01-03/SP17 (donde
-    # jugar PMS ya implica "haber pasado por" Junior/Senior): PJS/PES = 1,
-    # PSS = 2, PMS = 3, PLS = 4.
+    # más tarde en una superior de SU MISMA línea:
+    #   PJS → PES → PSS → PMS → PGS   y   PBS → PCS → PLS
+    # (PMS → PLS fue un camino válido antes y se sigue reconociendo).
     def _ascenso_confirmado():
         if pm_liga.empty or 'Ligas_categoria' not in pm_liga.columns or 'date' not in pm_liga.columns:
             return False
-        RANGO = {"PJS": 1, "PES": 1, "PSS": 2, "PMS": 3, "PLS": 4}
+        LINEAS = [{"PJS": 1, "PES": 1, "PSS": 2, "PMS": 3, "PGS": 4},
+                  {"PBS": 1, "PCS": 2, "PLS": 3},
+                  {"PJS": 1, "PES": 1, "PSS": 2, "PMS": 3, "PLS": 4}]
         primera_fecha = {}
         for _, row in pm_liga.iterrows():
             cat = str(row.get('Ligas_categoria', '')).upper().strip()
             f = row.get('date')
-            if cat not in RANGO or pd.isna(f):
+            if pd.isna(f):
                 continue
             if cat not in primera_fecha or f < primera_fecha[cat]:
                 primera_fecha[cat] = f
-        for cat_baja, fecha_baja in primera_fecha.items():
-            for cat_alta, fecha_alta in primera_fecha.items():
-                if RANGO[cat_alta] > RANGO[cat_baja] and fecha_baja < fecha_alta:
-                    return True
+        for rango in LINEAS:
+            for cat_baja, fecha_baja in primera_fecha.items():
+                for cat_alta, fecha_alta in primera_fecha.items():
+                    if (cat_baja in rango and cat_alta in rango
+                            and rango[cat_alta] > rango[cat_baja] and fecha_baja < fecha_alta):
+                        return True
         return False
     r["LI12"] = _ascenso_confirmado()
 
@@ -1119,6 +1124,12 @@ def evaluar_logros(
     r["SO02"] = any('PSS' in str(l).upper() for l in ligas_jugadas)
     if any('PSS' in str(l).upper() for l in ligas_jugadas):
                 r["SO01"] = True
+    # Beginners cuenta como entrada (igual que Junior) y Challenger como nivel Senior
+    if any('PBS' in str(l).upper() for l in ligas_jugadas):
+                r["SO01"] = True
+    if any('PCS' in str(l).upper() for l in ligas_jugadas):
+                r["SO01"] = True
+                r["SO02"] = True
     r["SO03"] = any('PMS' in str(l).upper() for l in ligas_jugadas)
     if any('PMS' in str(l).upper() for l in ligas_jugadas):
                 r["SO01"] = True
@@ -1326,19 +1337,23 @@ def evaluar_logros(
         "PES": {"caradecoso","chescor","nitr0kill3r"},
         "PSS": {"ricomam","haseo","elin beacil","roy kasoy","akaru","fur4nko"},
         "PMS": {"luigillanos","joscake","angello77","lautaro","darmanethan"},
-        "PLS": {"car10seduard0"}
+        "PLS": {"car10seduard0"},
+        # Ligas nuevas: anotar aquí a cada campeón cuando termine su primera temporada
+        "PBS": set(),
+        "PCS": set(),
+        "PGS": set(),
     }
 
     r["SP14"] = any(
             player_query.strip().lower() in GANADORES_LIGA.get(liga, set())
-            for liga in ["PJS", "PES", "PSS", "PMS", "PLS"]
+            for liga in ["PJS", "PES", "PSS", "PMS", "PLS", "PBS", "PCS", "PGS"]
         )
 
 
     r["SP15"] = any('NAT DEX DOBLES' in str(f).upper() for f in formatos_jugados_esp)
     r["SP16"] = derrotas >= 1
-    r["SP17"] = any('PLS' in str(l).upper() for l in ligas_jugadas)
-    if any('PLS' in str(l).upper() for l in ligas_jugadas):
+    r["SP17"] = any(c in str(l).upper() for l in ligas_jugadas for c in ('PLS', 'PGS'))
+    if r["SP17"]:
                 r["SO01"] = True
                 r["SO02"] = True
                 r["SO03"] = True
@@ -2129,7 +2144,7 @@ def evaluar_logros(
     _d("VI12", victorias, 100, f"{victorias} victoria(s) totales")
     _d("VI13", texto="Ganó un torneo finalizado sin perder ninguna partida" if r["VI13"] else None)
     _d("VI14", len(_campeones_derrotados), 5, f"{len(_campeones_derrotados)} campeón(es) de torneo derrotado(s)")
-    _d("VI15", len(_pms_derrotados), 3, f"{len(_pms_derrotados)} campeón(es) de la PMS derrotado(s)")
+    _d("VI15", len(_pms_derrotados), 3, f"{len(_pms_derrotados)} campeón(es) de PMS/PGS/PCS/PLS derrotado(s)")
     _d("VI16", texto="Ganó una partida con 6 pokémon sobrevivientes" if r["VI16"] else None)
     _d("VI17", texto="Ganó una partida con 1 pokémon sobreviviente" if r["VI17"] else None)
     _d("VI18", texto="Ganó una partida con 0 pokémon vivos" if r["VI18"] else None)
@@ -2170,7 +2185,7 @@ def evaluar_logros(
         _d(kid, len(_inter), 1, f"Torneo(s): {_inter}" if _inter else None)
 
     # LIGAS
-    _ligas_std_jugadas = {liga for liga in ["PJS", "PES", "PSS", "PMS", "PLS"]
+    _ligas_std_jugadas = {liga for liga in ["PJS", "PES", "PSS", "PMS", "PLS", "PBS", "PCS", "PGS"]
                            if any(liga in str(l).upper() for l in ligas_jugadas)}
     _d("LI01", len(_ligas_std_jugadas), 2, "Ligas: " + (", ".join(sorted(_ligas_std_jugadas)) or "—"))
     _anios_dobles = sorted(_anios_liga_camp & _anios_torneo_camp)
@@ -2183,8 +2198,8 @@ def evaluar_logros(
     _d("LI11", umbral=6, texto="6+ jornadas consecutivas de Liga sin faltar" if r["LI11"] else None)
 
     # SOCIAL
-    _d("SO01", texto="Participó en Liga Junior (PJS/PES/PSS)" if r["SO01"] else None)
-    _d("SO02", texto="Participó en Liga Senior (PSS/PMS)" if r["SO02"] else None)
+    _d("SO01", texto="Participó en una liga de entrada (Junior o Beginners) o superior" if r["SO01"] else None)
+    _d("SO02", texto="Participó en Liga Senior o Challenger, o superior" if r["SO02"] else None)
     _d("SO03", texto="Participó en Liga Master (PMS/PLS)" if r["SO03"] else None)
     _d("SO04", _meses_limpios, 5, f"{_meses_limpios} mes(es) sin dar Walkover")
     _d("SO05", _meses_limpios, 6, f"{_meses_limpios} mes(es) sin dar Walkover")
@@ -2215,7 +2230,7 @@ def evaluar_logros(
     _d("SP14", texto="Lista manual (ganadores de liga)" if r["SP14"] else None)
     _d("SP15", texto="Jugó Nat Dex Dobles" if r["SP15"] else None)
     _d("SP16", derrotas, 1, f"{derrotas} derrota(s) totales")
-    _d("SP17", texto="Participó en la Liga Legends (PLS)" if r["SP17"] else None)
+    _d("SP17", texto="Participó en una liga cima (Legends o Generations)" if r["SP17"] else None)
 
     # PROGRESIÓN
     _d("PR01", desbloq_bronce, 10, f"{desbloq_bronce} logro(s) Bronce desbloqueado(s)")
