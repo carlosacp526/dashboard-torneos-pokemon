@@ -241,7 +241,7 @@ def show():
     )
 
     LIGA_COLORS = {
-        "PCS": "#8e44ad", "PBS": "#16a085",
+        "PCS": "#573B92", "PBS": "#39906C",
         # Colores extraídos EXACTOS del header de cada tabla de liga en
         # mundial/PUNTAJES_MUNDIAL3.png (muestreo de píxel real, no aproximado).
         "PJS": "#1359A0",  # azul — header real de PUNTAJES_MUNDIAL3.png

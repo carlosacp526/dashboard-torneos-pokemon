@@ -31,7 +31,7 @@ CAMPEON_MANUAL_TORNEO = {46: "darmanethan"}
 # colores de marca de cada liga (los mismos de la página Análisis); el 2.º valor es el color del texto sobre ese fondo
 COLOR_LIGA = {"PJS": ("#1359A0", "#fff"), "PSS": ("#E1C233", "#111"), "PES": ("#95C2EC", "#111"),
               "PGS": ("#C60210", "#fff"), "PLS": ("#FFFFFF", "#111"), "PMS": ("#333333", "#fff"),
-              "PCS": ("#8e44ad", "#fff"), "PBS": ("#16a085", "#fff")}
+              "PCS": ("#573B92", "#fff"), "PBS": ("#39906C", "#fff")}
 MUNDIALES = {46: "Mundial de Orígenes", 68: "Mundial de Generaciones"}   # torneos que son un Mundial
 COLOR_TIPO = {"TORNEO": ("#8e44ad", "#fff"), "ASCENSO": ("#27ae60", "#fff"), "CYPHER": ("#e84393", "#fff")}
 
