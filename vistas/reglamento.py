@@ -493,7 +493,8 @@ def show():
               "Las ligas también suman al ranking de su formato, según tu posición final en la tabla de la "
               "temporada: Campeón (1°), Top 3 (Top 4 en PLS y PGS) o Participante. "
               f"PLS: {_tabla_pts('PLS')}. PGS: {_tabla_pts('PGS')}. PMS: {_tabla_pts('PMS')}. "
-              f"PSS: {_tabla_pts('PSS')}. PES: {_tabla_pts('PES')}. PJS: {_tabla_pts('PJS')}.",
+              f"PSS: {_tabla_pts('PSS')}. PES: {_tabla_pts('PES')}. PJS: {_tabla_pts('PJS')}. "
+              f"PCS: {_tabla_pts('PCS')}. PBS: {_tabla_pts('PBS')}.",
               "Tabla oficial: mundial/PUNTAJES_MUNDIAL3.png")
 
         st.markdown('<div class="regl-section-label">Mundial 1 — Origins</div>', unsafe_allow_html=True)
