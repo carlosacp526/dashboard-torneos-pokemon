@@ -312,7 +312,7 @@ def generar_pdf_jugador(
                 # Buscar logo sin fallback a Logo.png
                 LOGOS_MAP = {"PES":"logos_ligas/logo_pes.PNG","PSS":"logos_ligas/logo_pss.PNG",
                              "PJS":"logos_ligas/logo_pjs.PNG","PMS":"logos_ligas/logo_pms.PNG","PLS":"logos_ligas/logo_pls.png",
-                             "PGS":"logos_ligas/logo_pgs.PNG"}
+                             "PGS":"logos_ligas/logo_pgs.png"}
                 logo_path = None
                 # Check dict first
                 if ultima_liga in LOGOS_MAP and os.path.exists(LOGOS_MAP[ultima_liga]):
@@ -421,7 +421,7 @@ def generar_pdf_jugador(
                 pref = str(val)[:3].upper()
                 LOGOS_MAP2 = {"PES":"logos_ligas/logo_pes.PNG","PSS":"logos_ligas/logo_pss.PNG",
                               "PJS":"logos_ligas/logo_pjs.PNG","PMS":"logos_ligas/logo_pms.PNG","PLS":"logos_ligas/logo_pls.png",
-                              "PGS":"logos_ligas/logo_pgs.PNG"}
+                              "PGS":"logos_ligas/logo_pgs.png"}
                 # Try banner first
                 for ext in ['png','PNG','jpg','JPG']:
                     for ruta in [f"banners_ligas/banner_{str(val).lower()}.{ext}",

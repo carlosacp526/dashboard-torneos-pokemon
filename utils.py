@@ -9,6 +9,9 @@ LOGOS_LIGAS = {
     "PJS": "logos_ligas/logo_pjs.PNG",
     "PMS": "logos_ligas/logo_pms.PNG",
     "PLS": "logos_ligas/logo_pls.png",
+    "PGS": "logos_ligas/logo_pgs.png",
+    "PCS": "logos_ligas/logo_pcs.png",
+    "PBS": "logos_ligas/logo_pbs.png",
 }
 
 def _unificar_nombres(df):
@@ -242,6 +245,10 @@ def asignar_zona(rank, total, lt):
         if rank > total-2: return "Descenso"
         return ""
     if lt == 'PLST1': return "Líder" if rank == 1 else ""
+    if lt.startswith('PGS'):          # PGS: pasan 4 a semifinales
+        if rank == 1: return "Líder"
+        if rank <= 4: return "Play off"
+        return ""
     return ""
 
 def generar_tabla_temporada(df_base, lt):

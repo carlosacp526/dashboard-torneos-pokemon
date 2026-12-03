@@ -916,6 +916,111 @@ def _simular_liga_suiza_hibrida(base_lt, prob_df_conocido, jornadas_sin_empareja
     return pd.DataFrame(filas).sort_values("Rank promedio").reset_index(drop=True)
 
 
+# ════════════════════ PGS: 8 rondas suizas con cortes + Top 4 ═══════════════
+# Formato: jornadas 1-5 juegan todos; 6-8 solo el Top 8; J9 semifinales (1° vs 4°, 2° vs 3°);
+# J10 final. Sin partido por el tercer puesto. Desempate: victorias y luego score_completo.
+ZONAS_PGS = ["Campeón", "Finalista", "Top 4", "Top 8", "Eliminado"]
+COLORS_PGS = {"Campeón": "#FFD700", "Finalista": "#C0C0C0", "Top 4": "#3498DB",
+              "Top 8": "#E67E22", "Eliminado": "#7F8C8D"}
+
+
+def _simular_pgs(base_lt, jornadas, latest_stats, top_feat, model, avg_pokes, pares_ya_jugados,
+                 n_sims=1000, seed=42):
+    rng = np.random.default_rng(seed)
+    participantes = base_lt["Participante"].tolist()
+    idx = {p: i for i, p in enumerate(participantes)}
+    n = len(participantes)
+
+    # Cada jornada se reduce a: número, cruces pendientes con rival real y ganadores ya conocidos
+    plan = []
+    for j in jornadas:
+        num = int(str(j["nombre"]).split()[-1].lstrip("Jj"))
+        f = j["filas"]
+        reales = _sin_placeholders(f)
+        pend = reales[reales["Walkover"] == -1]
+        hechos = reales[reales["Walkover"] != -1]
+        plan.append((num, [(r.player1, r.player2) for r in pend.itertuples()],
+                     [(r.player1, r.player2, r.winner) for r in hechos.itertuples()], j["sin_emparejar"]))
+    plan.sort(key=lambda x: x[0])
+
+    cache = {}
+    def prob(a, b):
+        if (a, b) not in cache:
+            cache[(a, b)] = float(model.predict_proba(make_pred_row(a, b, latest_stats, top_feat))[0][0])
+        return cache[(a, b)]
+
+    conteo = {p: {z: 0 for z in ZONAS_PGS} for p in participantes}
+    rank_sum = np.zeros(n)
+    base = [base_lt[c].to_numpy(dtype=float) for c in
+            ("Victorias", "Juegos", "pokes_sobrevivientes", "poke_vencidos")]
+
+    for _ in range(n_sims):
+        v, jg, sob, venc = (a.copy() for a in base)
+        pares = set(pares_ya_jugados)
+
+        def jugar(a, b):
+            w, l = (a, b) if rng.random() < prob(a, b) else (b, a)
+            iw, il = idx[w], idx[l]
+            v[iw] += 1; jg[iw] += 1; jg[il] += 1
+            sw, vw = avg_pokes.get(w, (3.0, 3.0)); sl, vl = avg_pokes.get(l, (3.0, 3.0))
+            sob[iw] += sw; venc[iw] += vw; sob[il] += sl; venc[il] += vl
+            pares.add(frozenset((a, b)))
+            return w
+
+        def tabla():
+            with np.errstate(divide="ignore", invalid="ignore"):
+                return [participantes[k] for k in _orden_por_score(v, jg, sob, venc)]
+
+        top8 = top4 = None
+        finalistas, campeon, orden_corte = [], None, None
+        for num, pend, hechos, vacia in plan:
+            if num <= 8:
+                if num >= 6 and top8 is None:
+                    top8 = tabla()[:8]
+                if pend:
+                    for a, b in pend:
+                        jugar(a, b)
+                elif vacia:
+                    orden = tabla() if num <= 5 else [p for p in tabla() if p in top8]
+                    for a, b in _emparejar_suizo(orden, pares):
+                        jugar(a, b)
+                continue
+            if top4 is None:                      # corte al terminar la ronda 8
+                orden_corte = tabla()
+                if top8 is None:
+                    top8 = orden_corte[:8]
+                top4 = [p for p in orden_corte if p in top8][:4]
+            if num == 9:
+                cruces = pend or ([] if hechos else [(top4[0], top4[3]), (top4[1], top4[2])])
+                finalistas = [w for _a, _b, w in hechos] + [jugar(a, b) for a, b in cruces]
+            elif num == 10:
+                if hechos:
+                    campeon = hechos[-1][2]
+                    finalistas = [hechos[-1][0], hechos[-1][1]]
+                else:
+                    a, b = pend[0] if pend else (finalistas[0], finalistas[1])
+                    finalistas = [a, b]
+                    campeon = jugar(a, b)
+
+        final = orden_corte or tabla()
+        for pos, p in enumerate(final, start=1):
+            if p == campeon: zona = "Campeón"
+            elif p in finalistas: zona = "Finalista"
+            elif top4 and p in top4: zona = "Top 4"
+            elif top8 and p in top8: zona = "Top 8"
+            else: zona = "Eliminado"
+            conteo[p][zona] += 1
+            rank_sum[idx[p]] += pos
+
+    filas = []
+    for p in participantes:
+        fila = {"Jugador": p, "Rank promedio": round(rank_sum[idx[p]] / n_sims, 2)}
+        for z in ZONAS_PGS:
+            fila[z] = round(100 * conteo[p][z] / n_sims, 1)
+        filas.append(fila)
+    return pd.DataFrame(filas).sort_values(["Campeón", "Top 4"], ascending=False).reset_index(drop=True)
+
+
 def _cargar_modelo(df_raw):
     with st.spinner("Cargando modelo..."):
         cache, status = load_model(df_raw)
@@ -989,12 +1094,13 @@ def show():
     valid = {k: v for k, v in results.items() if "error" not in v}
     best_name = max(valid, key=lambda k: valid[k].get("val_auc", 0)) if valid else list(trained.keys())[0]
 
-    modo = st.radio("¿Qué quieres simular?", ["📅 Liga", "🏆 Torneo"], horizontal=True)
+    modo = st.radio("¿Qué quieres simular?", ["📅 Liga", "🏆 Torneo", "⬆️ Ascenso"], horizontal=True)
 
     if modo == "📅 Liga":
         _show_liga(df_raw, trained, results, top_feat, latest_stats, best_name)
     else:
-        _show_torneo(df_raw, trained, results, top_feat, latest_stats, best_name)
+        _show_torneo(df_raw, trained, results, top_feat, latest_stats, best_name,
+                     league="ASCENSO" if "Ascenso" in modo else "TORNEO")
 
 
 def _show_liga(df_raw, trained, results, top_feat, latest_stats, best_name):
@@ -1003,7 +1109,14 @@ def _show_liga(df_raw, trained, results, top_feat, latest_stats, best_name):
         st.info("No hay datos de liga disponibles todavía.")
         return
 
-    temporadas_disp = [lt for lt in LIGAS_TEMPORADAS if lt in base2["Liga_Temporada"].unique()]
+    # Temporadas conocidas + cualquier otra que aparezca en el CSV (una liga nueva, aunque todavía
+    # no tenga partidas jugadas, como la PGS al arrancar).
+    en_csv = set()
+    if "league" in df_raw.columns:
+        en_csv = {t for t in df_raw[df_raw["league"] == "LIGA"]["round"].apply(_liga_temporada) if t}
+    en_csv |= set(base2["Liga_Temporada"].unique())
+    temporadas_disp = ([lt for lt in LIGAS_TEMPORADAS if lt in en_csv]
+                       + sorted(en_csv - set(LIGAS_TEMPORADAS)))
     if not temporadas_disp:
         st.info("No hay temporadas de liga con datos.")
         return
@@ -1058,10 +1171,36 @@ def _show_liga(df_raw, trained, results, top_feat, latest_stats, best_name):
     pend_lt = df_pend_all[df_pend_all["Liga_Temporada"] == lt] if not df_pend_all.empty else df_pend_all
     _fijar_contexto(pend_lt, "LIGA", "jornada")
 
+    # Jugadores con cruces pendientes pero sin ninguna partida jugada todavía: entran en 0-0
+    if not pend_lt.empty:
+        faltan = sorted(set(pend_lt["player1"]) | set(pend_lt["player2"]))
+        faltan = [p for p in faltan if p not in set(base_lt["Participante"])]
+        if faltan:
+            base_lt = pd.concat([base_lt, pd.DataFrame({
+                "Participante": faltan, "Victorias": 0, "Juegos": 0, "Derrotas": 0,
+                "pokes_sobrevivientes": 0, "poke_vencidos": 0})], ignore_index=True)
+
     jornadas_lt = _parse_jornadas_liga(df_liga_raw_todas, lt)
     jornadas_sin_emparejar = [j["nombre"] for j in jornadas_lt if j["sin_emparejar"]]
 
     st.markdown("---")
+
+    if lt.startswith("PGS") and (not pend_lt.empty or jornadas_sin_emparejar):
+        st.metric("🎯 Cruces pendientes con rival conocido", len(pend_lt))
+        st.info("Formato PGS: rondas 1-5 juegan todos, 6-8 solo el Top 8, semifinales del Top 4 "
+                "(1° vs 4°, 2° vs 3°) y final. Desempate por victorias y score completo.")
+        if not pend_lt.empty:
+            _mostrar_expander_cruces(_predecir_cruces(pend_lt, latest_stats, top_feat, trained[mod_sel]))
+        avg = {p: _avg_pokes(p, latest_stats) for p in base_lt["Participante"]}
+        with st.spinner(f"Simulando {n_sims} temporadas PGS..."):
+            odds_df = _sim_cacheada(
+                ("pgs", lt, mod_sel, n_sims, _firma_datos(), len(pend_lt)),
+                _simular_pgs,
+                (base_lt, jornadas_lt, latest_stats, top_feat, trained[mod_sel], avg,
+                 _historial_pares_liga(df_liga_raw_todas[df_liga_raw_todas["Walkover"] != -1], lt), n_sims))
+        _mostrar_resultado(odds_df, ZONAS_PGS, COLORS_PGS, f"Probabilidades — {lt}", n_sims,
+                           f"playoff_odds_{lt}.csv")
+        return
 
     if pend_lt.empty and not jornadas_sin_emparejar:
         st.success(f"✅ La temporada **{lt}** no tiene cruces pendientes — la tabla ya es definitiva, no hace falta simular.")
@@ -1142,8 +1281,10 @@ def _show_liga(df_raw, trained, results, top_feat, latest_stats, best_name):
         """)
 
 
-def _show_torneo(df_raw, trained, results, top_feat, latest_stats, best_name):
-    base_t, df_t = build_base_torneo(df_raw)
+def _show_torneo(df_raw, trained, results, top_feat, latest_stats, best_name, league="TORNEO"):
+    """Torneos y Ascensos comparten estructura (N_Torneo + rondas de llave)."""
+    nom = "Ascenso" if league == "ASCENSO" else "Torneo"
+    base_t, df_t = build_base_torneo(df_raw, league=league)
     if base_t.empty:
         st.info("No hay datos de torneos disponibles todavía.")
         return
@@ -1155,7 +1296,7 @@ def _show_torneo(df_raw, trained, results, top_feat, latest_stats, best_name):
 
     df_pend_all = df_raw[df_raw.get("Walkover") == -1].copy() if "Walkover" in df_raw.columns else df_raw.iloc[0:0]
     if {"league", "N_Torneo"}.issubset(df_pend_all.columns) and not df_pend_all.empty:
-        df_pend_all = df_pend_all[df_pend_all["league"] == "TORNEO"].copy()
+        df_pend_all = df_pend_all[df_pend_all["league"] == league].copy()
         df_pend_all = _sin_placeholders(df_pend_all)
         df_pend_all = df_pend_all[df_pend_all["N_Torneo"].notna()]
         df_pend_all["N_Torneo"] = df_pend_all["N_Torneo"].astype(int)
@@ -1174,15 +1315,15 @@ def _show_torneo(df_raw, trained, results, top_feat, latest_stats, best_name):
         st.info("Ningún torneo tiene cruces pendientes ahora mismo — todos ya están cerrados, no hay nada que simular.")
         return
 
-    aka_por_torneo = _aka_por_torneo(df_raw)
+    aka_por_torneo = _aka_por_torneo(df_raw[df_raw["league"] == league])
 
     col1, col2, col3 = st.columns(3)
     with col1:
         nt = st.selectbox(
-            "Torneo (en curso)", torneos_en_curso, index=len(torneos_en_curso) - 1,
-            format_func=lambda x: f"Torneo {x} — {aka_por_torneo[x]}" if x in aka_por_torneo else f"Torneo {x}",
+            f"{nom} (en curso)", torneos_en_curso, index=len(torneos_en_curso) - 1,
+            format_func=lambda x: f"{nom} {x} — {aka_por_torneo[x]}" if x in aka_por_torneo else f"{nom} {x}",
         )
-    nombre_torneo = f"Torneo {nt} ({aka_por_torneo[nt]})" if nt in aka_por_torneo else f"Torneo {nt}"
+    nombre_torneo = f"{nom} {nt} ({aka_por_torneo[nt]})" if nt in aka_por_torneo else f"{nom} {nt}"
     with col2:
         mod_sel = st.selectbox("Modelo ML", list(trained.keys()),
                                 index=list(trained.keys()).index(best_name) if best_name in trained else 0,
@@ -1195,7 +1336,7 @@ def _show_torneo(df_raw, trained, results, top_feat, latest_stats, best_name):
     ].reset_index(drop=True)
 
     pend_nt = df_pend_all[df_pend_all["N_Torneo"] == nt] if not df_pend_all.empty else df_pend_all
-    _fijar_contexto(pend_nt, "TORNEO", "final")
+    _fijar_contexto(pend_nt, league, "final")
 
     # Jugadores con partidas pendientes pero SIN ninguna fila en base_nt: pasa
     # con un torneo recien cargado (bracket armado, CERO partidas jugadas
@@ -1237,7 +1378,7 @@ def _show_torneo(df_raw, trained, results, top_feat, latest_stats, best_name):
     prob_df = _predecir_cruces(pend_nt, latest_stats, top_feat, model)
     _mostrar_expander_cruces(prob_df)
 
-    df_torneo_full = df_raw[(df_raw["league"] == "TORNEO") & (df_raw["N_Torneo"] == nt)] \
+    df_torneo_full = df_raw[(df_raw["league"] == league) & (df_raw["N_Torneo"] == nt)] \
         if {"league", "N_Torneo"}.issubset(df_raw.columns) else df_raw.iloc[0:0]
     rondas = _parse_bracket(df_torneo_full)
 
