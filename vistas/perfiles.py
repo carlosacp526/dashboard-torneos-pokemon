@@ -1,6 +1,6 @@
 """
 Perfiles de juego: clasifica a cada jugador según cómo juega (tiers, formatos, tipo de evento, randoms y cuántos
-torneos). Solo cuenta batallas realmente jugadas (Walkover == 0); las pendientes y los walkovers no suman.
+torneos). Cuentan las batallas jugadas y los walkovers (Walkover >= 0); las pendientes no suman.
 
 Las clasificaciones y sus cortes están en las constantes de arriba para poder cambiarlos sin tocar la lógica.
 """
@@ -82,7 +82,7 @@ def _perfil_torneos(n):
 def calcular_perfiles(df_raw):
     """Una fila por jugador con sus métricas y su perfil en cada una de las cinco clasificaciones."""
     df = ensure_fields(normalize_columns(df_raw.copy()))
-    m = df[df["Walkover"] == 0].copy()
+    m = df[df["Walkover"] >= 0].copy()      # los walkovers sí cuentan; -1 = pendiente
     largo = pd.concat([m.assign(Jugador=m["player1"]), m.assign(Jugador=m["player2"])], ignore_index=True)
     largo = largo[largo["Jugador"].notna() & (largo["Jugador"].astype(str).str.strip() != "")]
     largo["es_random"] = largo["Tier"].astype(str).str.upper().str.contains("RAND", na=False)
@@ -116,11 +116,11 @@ def calcular_perfiles(df_raw):
 def show():
     st.header("Perfiles de juego")
     st.caption("Cómo juega cada persona de la comunidad: cuántos tiers y formatos usa, si juega torneos o ligas, si "
-               "solo juega randoms y si fue a un solo torneo o a varios. Solo cuenta batallas jugadas, sin walkovers.")
+               "solo juega randoms y si fue a un solo torneo o a varios. Cuentan también los walkovers; las batallas pendientes no.")
 
     perfiles = calcular_perfiles(load_data())
     if perfiles.empty:
-        st.info("No hay batallas jugadas para clasificar.")
+        st.info("No hay batallas para clasificar.")
         return
     total = len(perfiles)
     activos = int(perfiles["Activo"].sum())
@@ -179,7 +179,7 @@ def show():
     if nombre:
         fila = perfiles[perfiles["Jugador"].astype(str) == nombre].iloc[0]
         a, b, c, d = st.columns(4)
-        a.metric("Partidas jugadas", int(fila["Partidas"]))
+        a.metric("Partidas", int(fila["Partidas"]))
         b.metric("Torneos", int(fila["Torneos"]))
         c.metric("Tiers distintos", int(fila["Tiers"]))
         d.metric("Formatos", int(fila["Formatos"]))
