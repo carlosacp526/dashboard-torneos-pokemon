@@ -629,7 +629,13 @@ def show():
                     b64 = _img_b64(poster_path)
 
                     if b64:
-                        poster_html = f"<div class='poster' style='background-image:url({b64})'>"
+                        # Logo.png es el relleno cuando el evento no tiene banner: con "cover" se cortaba
+                        # ("KETL"); se muestra entero sobre el degradado de la tarjeta.
+                        if str(poster_path).replace("\\", "/").rsplit("/", 1)[-1].lower() == "logo.png":
+                            poster_html = (f"<div class='poster' style='background:url({b64}) center/contain no-repeat,"
+                                           f"linear-gradient(135deg,#3a1f5d,#1B2B3B);background-size:70% auto,cover'>")
+                        else:
+                            poster_html = f"<div class='poster' style='background-image:url({b64})'>"
                     else:
                         icon = LEAGUE_ICONS.get(lg, '📋')
                         poster_html = (
