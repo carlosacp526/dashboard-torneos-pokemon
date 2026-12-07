@@ -1,0 +1,22 @@
+name: Mantener Supabase activo
+
+# El plan gratuito de Supabase pausa el proyecto tras ~7 dias sin uso (y entonces fallan Tickets y Crear Torneos).
+# Cada 5 dias se hace una consulta minima. La clave es la PUBLICA (publishable): las tablas tienen RLS sin politicas,
+# asi que no puede leer ni escribir nada; solo cuenta como actividad.
+
+on:
+  schedule:
+    - cron: "17 12 */5 * *"   # dias 1, 6, 11, 16, 21, 26 y 31 a las 12:17 UTC (07:17 en Peru)
+  workflow_dispatch: {}        # boton "Run workflow" para probarlo a mano
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar la base de datos
+        run: |
+          curl --fail-with-body --silent --show-error --retry 3 --retry-delay 20 --max-time 30 \
+            "https://cmuxlkatddczphmsgdxh.supabase.co/rest/v1/torneos?select=id&limit=1" \
+            -H "apikey: sb_publishable_2gctR2kZ0_Nzs0X-n_pKPQ_nsenFi0j"
