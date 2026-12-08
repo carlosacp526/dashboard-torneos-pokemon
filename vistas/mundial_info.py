@@ -384,7 +384,7 @@ MONOTYPE1_TIPOS = {
     ,81:"GRANDE",82:"MEDIANO",83:"GRANDE",77:"SPECIAL",84: "GRANDE",85:"MEDIANO",86:"SPECIAL"
     ,87:"MEDIANO",88:"SPECIAL",
     89:"MEDIANO",90:"GRANDE",91:"SPECIAL" ,92:"MEDIANO"  # CHAMPIONS BSS M-C, 16 jugadores
-,93:"MEDIANO" ,94:"MEDIANO" ,97:"MEDIANO",98:"GRANDE"}
+,93:"MEDIANO" ,94:"MEDIANO" ,96:"MEDIANO" ,97:"MEDIANO",98:"GRANDE"}
 MONOTYPE1_POSICIONES = {
     # >>> Estructura: N_Torneo → { "FORMATO": {jugador: "Posición", ...}, ... }
     # Un mismo torneo puede tener SINGLES, DOBLES y/o VGC.
@@ -1105,7 +1105,23 @@ MONOTYPE1_POSICIONES = {
         
         
                 }}
+        ,
+
+96: {
+              "DOBLES": {
+
+                        "mathixd1":   "Campeón",
+                "Nitr0kill3r": "Subcampeón",
+                "Akaru":     "Top4",
+                "SasoriVzla7":     "Top4",
         
+                "Elin beacil":     "Top8",
+                "Jaspersd25":     "Top8",
+                "LobilloS":     "Top8",
+                "skll02":     "Top8",
+          
+        
+                }} 
 ,
 
 97: {
