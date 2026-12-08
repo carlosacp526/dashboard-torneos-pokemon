@@ -4,20 +4,14 @@ import plotly.express as px
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import load_data, normalize_columns, ensure_fields
+from utils import tabla_paises
 
 
 @st.cache_data(ttl=300)
 def _cargar_paises():
-    """{jugador en minúscula: país} leído de celulares.xlsx (columnas Jugador y Pais)."""
-    for path in ("celulares.xlsx", "celulares_xlsx.xlsx"):
-        if os.path.exists(path):
-            c = pd.read_excel(path)
-            c.columns = [str(x).strip() for x in c.columns]
-            if 'Jugador' not in c.columns or 'Pais' not in c.columns:
-                return {}
-            c = c.dropna(subset=['Jugador', 'Pais'])
-            return {str(j).strip().lower(): str(p).strip() for j, p in zip(c['Jugador'], c['Pais'])}
-    return {}
+    """{jugador en minúscula: país} (ver utils.tabla_paises)."""
+    c = tabla_paises().dropna(subset=['Pais'])
+    return {str(j).strip().lower(): str(p).strip() for j, p in zip(c['Jugador'], c['Pais'])}
 
 
 def show():

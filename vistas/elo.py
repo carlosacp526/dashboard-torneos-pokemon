@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import load_data, normalize_columns, ensure_fields, buscar_imagen_jugador
+from utils import tabla_paises
 from vistas import motion
 
 # ── Clase PSElo (exacta del notebook) ──────────────────────────────
@@ -260,19 +261,13 @@ EXCEL_CELULARES = "celulares.xlsx"
 
 @st.cache_data(ttl=300)
 def cargar_paises():
-    """Lee el Excel de telefonos y devuelve {jugador_lower: pais}."""
-    for path in [EXCEL_CELULARES, "celulares_xlsx.xlsx"]:
-        if os.path.exists(path):
-            df = pd.read_excel(path)
-            df.columns = [c.strip() for c in df.columns]
-            paises = {}
-            for _, row in df.iterrows():
-                jugador = str(row.get('Jugador', '')).strip()
-                pais = str(row.get('Pais', '')).strip()
-                if jugador and jugador.lower() != 'nan':
-                    paises[jugador.lower()] = pais if pais and pais.lower() != 'nan' else ''
-            return paises
-    return {}
+    """{jugador_lower: pais} (ver utils.tabla_paises: no necesita los teléfonos)."""
+    paises = {}
+    for jugador, pais in tabla_paises().itertuples(index=False):
+        jugador, pais = str(jugador).strip(), str(pais).strip()
+        if jugador and jugador.lower() != 'nan':
+            paises[jugador.lower()] = pais if pais and pais.lower() != 'nan' else ''
+    return paises
 
 
 def _pais_de(paises: dict, jugador: str) -> str:

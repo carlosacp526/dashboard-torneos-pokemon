@@ -20,3 +20,7 @@ data/actualizar_todo.log
 
 # Torneos creados en modo local de prueba
 data/torneos_local.json
+
+# Teléfonos de los jugadores: PRIVADO, nunca al repositorio
+celulares.xlsx
+celulares_xlsx.xlsx

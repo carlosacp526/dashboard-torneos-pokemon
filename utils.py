@@ -973,3 +973,49 @@ def volver_inicio():
         if "inicio" in pages:
             st.switch_page(pages["inicio"])
     st.markdown("---")
+
+
+# ── Países de los jugadores ──────────────────────────────────────────────
+# celulares.xlsx (con teléfonos) es PRIVADO: no se sube a git. Lo público es data/jugadores_pais.csv (solo Jugador y Pais),
+# que actualizar_todo.py regenera desde el Excel en la PC del organizador.
+CSV_PAISES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "jugadores_pais.csv")
+_EXCEL_PRIVADOS = ("celulares.xlsx", "celulares_xlsx.xlsx")
+
+
+def _excel_privado():
+    base = os.path.dirname(os.path.abspath(__file__))
+    for nombre in _EXCEL_PRIVADOS:
+        ruta = os.path.join(base, nombre)
+        if os.path.exists(ruta):
+            return ruta
+    return None
+
+
+def tabla_paises():
+    """DataFrame [Jugador, Pais]: del Excel privado si está en esta máquina; si no, del CSV público."""
+    ruta = _excel_privado()
+    if ruta:
+        t = pd.read_excel(ruta)
+    elif os.path.exists(CSV_PAISES):
+        t = pd.read_csv(CSV_PAISES)
+    else:
+        return pd.DataFrame(columns=["Jugador", "Pais"])
+    t.columns = [str(c).strip() for c in t.columns]
+    if "Jugador" not in t.columns or "Pais" not in t.columns:
+        return pd.DataFrame(columns=["Jugador", "Pais"])
+    return t[["Jugador", "Pais"]].dropna(subset=["Jugador"])
+
+
+def exportar_paises():
+    """Escribe el CSV público desde el Excel privado. Devuelve True si cambió."""
+    if not _excel_privado():
+        return False
+    nuevo = tabla_paises().to_csv(index=False, lineterminator="\n")
+    if os.path.exists(CSV_PAISES):
+        with open(CSV_PAISES, encoding="utf-8") as f:
+            if f.read() == nuevo:
+                return False
+    os.makedirs(os.path.dirname(CSV_PAISES), exist_ok=True)
+    with open(CSV_PAISES, "w", encoding="utf-8", newline="\n") as f:
+        f.write(nuevo)
+    return True

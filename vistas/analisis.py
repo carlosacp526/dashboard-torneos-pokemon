@@ -6,6 +6,7 @@ import os, sys, base64
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import (load_data, normalize_columns, ensure_fields, compute_player_score, compute_player_stats,
                     obtener_logo_liga, build_base_liga, build_base_torneo)
+from utils import tabla_paises
 from vistas.logros_analisis import _precalcular_campeones
 from vistas.rachas import _calcular_rachas_actuales
 
@@ -793,16 +794,9 @@ def show():
     st.markdown('<div id="paises"></div>', unsafe_allow_html=True)
     st.subheader("Jugadores por País")
 
-    cel_path = None
-    for candidate in ["celulares.xlsx",
-                       os.path.join(os.getcwd(), "celulares.xlsx"),
-                       os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "celulares.xlsx")]:
-        if os.path.exists(candidate):
-            cel_path = candidate
-            break
+    df_cel = tabla_paises().dropna(subset=['Pais'])
 
-    if cel_path:
-        df_cel = pd.read_excel(cel_path)[['Jugador','Pais']].dropna(subset=['Pais'])
+    if not df_cel.empty:
         df_cel['Jugador'] = df_cel['Jugador'].str.strip().str.lower()
 
         jugadores_csv = pd.concat([
@@ -991,7 +985,7 @@ def show():
                 tabla_pt = tabla_pt.rename(columns={'País_flag': 'País'})
                 st.dataframe(tabla_pt, width="stretch", hide_index=True)
     else:
-        st.info("Sube **celulares.xlsx** a la raíz del proyecto para ver este análisis.")
+        st.info("Falta data/jugadores_pais.csv (lo genera actualizar_todo.py).")
 
 
     st.markdown("---")

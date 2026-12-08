@@ -40,9 +40,13 @@ def cargar_celulares():
     """Lee el Excel de teléfonos. Devuelve dict {jugador_lower: {telefono, pais, codigo}}"""
     for path in [EXCEL_CELULARES, "celulares.xlsx", "celulares_xlsx.xlsx"]:
         if os.path.exists(path):
-            df = pd.read_excel(path)
+            return _parsear_celulares(pd.read_excel(path))
+    return {}
+
+
+def _parsear_celulares(df):
             # Normalizar columnas
-            df.columns = [c.strip() for c in df.columns]
+            df.columns = [str(c).strip() for c in df.columns]
             result = {}
             for _, row in df.iterrows():
                 jugador = str(row.get('Jugador', '')).strip()
@@ -64,7 +68,6 @@ def cargar_celulares():
                     'tel_completo': tel_completo.replace('+', ''),  # Evolution API sin +
                 }
             return result
-    return {}
 
 @st.cache_data(ttl=60)
 def cargar_pendientes(_df_raw):
@@ -793,10 +796,20 @@ Al anotarte con tu número en la planilla de la liga, confirmas que leíste y ac
                     st.error("❌ Contraseña incorrecta.")
             st.stop()
 
+        # El Excel de teléfonos no está en el repositorio (es privado): en el servidor se sube aquí y
+        # queda solo en la memoria de esta sesión, detrás de la contraseña.
+        celulares = celulares or st.session_state.get("celulares_subidos", {})
         if not celulares:
-            st.warning(f"⚠️ No se encontró **{EXCEL_CELULARES}**. "
-                       "Sube el archivo Excel con columnas: Jugador, Telefono, Pais, Codigo.")
-            st.stop()
+            st.info(f"📱 Sube tu **{EXCEL_CELULARES}** (columnas: Jugador, Telefono, Pais, Codigo). "
+                    "No se guarda en el servidor: solo dura esta sesión.")
+            subido = st.file_uploader("Excel de teléfonos", type=["xlsx"], key="wa_celulares_upload")
+            if subido is None:
+                st.stop()
+            celulares = _parsear_celulares(pd.read_excel(subido))
+            if not any(d["telefono"] not in ("", "nan") for d in celulares.values()):
+                st.error("El archivo no tiene las columnas Jugador y Telefono.")
+                st.stop()
+            st.session_state["celulares_subidos"] = celulares
 
         # Para WhatsApp, una batalla con Match_replays ya cargado (link no
         # vacío) NO se considera pendiente, aunque Walkover siga en -1: ya

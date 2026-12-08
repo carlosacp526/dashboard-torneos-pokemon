@@ -25,6 +25,7 @@ import datetime
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_ROOT)
 from utils import load_data, normalize_columns, ensure_fields, build_base_liga, build_base_torneo, compute_player_stats
+from utils import tabla_paises, CSV_PAISES
 from vistas.replays import (
     _load_cache as _load_replay_cache, _construir_alias_showdown,
     obtener_resumen_jugador, obtener_promedios_globales, CACHE_FILE as REPLAY_CACHE_FILE,
@@ -80,7 +81,7 @@ def _firma_datos():
     depende de la fecha). Si coincide con la guardada en el pkl, el pkl sirve tal cual."""
     h = hashlib.md5()
     for p in (os.path.join(PROJECT_ROOT, "archivo_preuba1.csv"), REPLAY_CACHE_FILE,
-              os.path.join(PROJECT_ROOT, "celulares.xlsx")):
+              CSV_PAISES):
         h.update(os.path.basename(p).encode())
         if os.path.exists(p):
             with open(p, "rb") as f:
@@ -150,15 +151,8 @@ def calcular_datos_scouting(_df_raw):
     stats_all = compute_player_stats(df)
 
     pais_map = {}
-    cel_path = None
-    for c in ["celulares.xlsx", os.path.join(os.getcwd(), "celulares.xlsx")]:
-        if os.path.exists(c):
-            cel_path = c
-            break
-    if cel_path:
-        df_cel = pd.read_excel(cel_path)[["Jugador", "Pais"]].dropna(subset=["Pais"])
-        for _, r in df_cel.iterrows():
-            pais_map[str(r["Jugador"]).strip().lower()] = r["Pais"]
+    for _, r in tabla_paises().dropna(subset=["Pais"]).iterrows():
+        pais_map[str(r["Jugador"]).strip().lower()] = r["Pais"]
 
     m = df[df["winner"].notna()].copy()
     if "Walkover" in m.columns:
