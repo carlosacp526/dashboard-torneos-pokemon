@@ -1,3 +1,4 @@
+import re
 import streamlit as st
 import pandas as pd
 import requests
@@ -617,6 +618,17 @@ def show():
 
                 resumen = resumen.sort_values(['_fecha', '_evento']).reset_index(drop=True)
 
+                # Última jornada de cada temporada de liga (la "final de liga"): la mayor J<n> del evento en todo el
+                # historial, porque las jornadas futuras ya están cargadas como pendientes.
+                def _jornada(f):
+                    m = re.search(r'J(\d+)', str(f))
+                    return int(m.group(1)) if m else None
+                ultima_jornada = {}
+                if {'league', 'Aka_evento', 'Fase_completo'} <= set(df_raw.columns):
+                    _l = df_raw[df_raw['league'] == 'LIGA']
+                    _j = _l['Fase_completo'].map(_jornada)
+                    ultima_jornada = _j.groupby(_l['Aka_evento'].astype(str)).max().dropna().astype(int).to_dict()
+
                 cards = ""
                 for _, r in resumen.iterrows():
                     fecha, ev, tiers, n, lg = r['_fecha'], r['_evento'], r['Tiers'], r['Pendientes'], r['league']
@@ -665,12 +677,15 @@ def show():
                     )
                     tiers_label = f"🎯 {len(tiers)} tiers" if len(tiers) > 1 else "🎯 1 tier"
 
-                    # Borde resaltante si ese día se juega la Final (no semifinal/cuartos/octavos)
+                    # Borde resaltante si ese día se juega la Final (no semifinal/cuartos/octavos) o la última jornada de una liga
                     def _es_final(f):
                         s = str(f).lower()
                         return 'final' in s and not any(
                             k in s for k in ('semi', 'cuartos', 'octavos', 'dieciseis', '16avos', '32avos'))
                     toca_final = any(_es_final(f) for f in _fases)
+                    # Final de liga: la jornada que cierra la temporada también se resalta
+                    if lg == 'LIGA' and str(ev) in ultima_jornada:
+                        toca_final = toca_final or any(_jornada(f) == ultima_jornada[str(ev)] for f in _fases)
                     final_cls = " final" if toca_final else ""
 
                     cards += (
