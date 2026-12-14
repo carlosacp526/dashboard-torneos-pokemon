@@ -545,7 +545,9 @@ def show():
             if torneos_df.empty or 'N_Torneo' not in torneos_df.columns:
                 st.info("No hay torneos registrados para calcular este ranking.")
             else:
-                torneos_df['date'] = pd.to_datetime(torneos_df['date'])
+                torneos_df['date'] = pd.to_datetime(torneos_df['date'], errors='coerce')
+                # Un torneo jugado pero sin fecha cargada no tiene "corte" posible: se omite en vez de romper la página
+                torneos_df = torneos_df.dropna(subset=['date'])
                 lista_torneos = sorted(torneos_df['N_Torneo'].dropna().unique().tolist())
                 torneo_sel = st.selectbox("Selecciona N° de Torneo", lista_torneos,
                                            index=len(lista_torneos) - 1, key="rank_torneo_sel")
