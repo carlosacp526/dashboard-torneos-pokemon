@@ -207,8 +207,9 @@ def build_historial(df, tiers=None):
         tier     = str(r.get("Tier", "")).strip()
         lcat     = _liga_cat(r)
         fase_raw = str(r.get("Fase_completo", r.get("round", ""))).lower()
-        pob_g    = int(r.get("pokemons Sob", 0) or 0)
-        pob_v    = int(r.get("pokemon vencidos", 0) or 0)
+        # un campo vacío (NaN) es truthy: `int(nan or 0)` rompía la página de predicción con una fila sin cargar
+        pob_g    = 0 if pd.isna(r.get("pokemons Sob", 0)) else int(r.get("pokemons Sob", 0))
+        pob_v    = 0 if pd.isna(r.get("pokemon vencidos", 0)) else int(r.get("pokemon vencidos", 0))
 
         # Rep: n° de batalla de este cruce específico dentro de la misma competencia+formato
         # (df_ok ya está ordenado por fecha, así que el conteo incremental es cronológico)

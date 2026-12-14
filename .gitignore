@@ -24,3 +24,6 @@ data/torneos_local.json
 # Teléfonos de los jugadores: PRIVADO, nunca al repositorio
 celulares.xlsx
 celulares_xlsx.xlsx
+
+# Archivos temporales de Excel (abierto)
+~$*
