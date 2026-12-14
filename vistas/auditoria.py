@@ -197,6 +197,8 @@ REPLAYS_FORMATO_ACEPTADOS = {
     # T98: CHAMPIONS MEGA EVOLUTION jugado con el link de VGC Reg M-C
     "https://replay.pokemonshowdown.com/gen9championsvgc2026regmc-2721781602-gyrfml2d64vnkhfjivggy5wrl3qt35opw",   # Semifinal Okari958 vs Bloody Cheese
     "https://replay.pokemonshowdown.com/gen9championsvgc2026regmc-2721791613-ghiadp34k2wj4ce4lpbikxq18f1ph7wpw",   # Final MafiaPolar6242 vs Okari958
+    # T101: RANDBATS CHAMPIONS jugado con el link de Random Battle normal
+    "https://replay.pokemonshowdown.com/gen9randombattle-2727536206",   # Ronda Suiza 1 gbrielzzzs vs JaLax
 }
 
 
