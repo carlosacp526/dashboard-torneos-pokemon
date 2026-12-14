@@ -621,7 +621,7 @@ def show():
                 # Última jornada de cada temporada de liga (la "final de liga"): la mayor J<n> del evento en todo el
                 # historial, porque las jornadas futuras ya están cargadas como pendientes.
                 def _jornada(f):
-                    m = re.search(r'J(\d+)', str(f))
+                    m = re.search(r'(?<![A-Za-z0-9])J(\d+)(?![A-Za-z0-9])', str(f))
                     return int(m.group(1)) if m else None
                 ultima_jornada = {}
                 if {'league', 'Aka_evento', 'Fase_completo'} <= set(df_raw.columns):
