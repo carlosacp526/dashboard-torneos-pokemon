@@ -30,7 +30,21 @@ def _unificar_nombres(df):
 @st.cache_data(ttl=3600)
 def _leer_csv(mtime):
     # mtime solo sirve de clave de caché: si el CSV cambia (nuevo deploy), se vuelve a leer sin reboot.
-    return _unificar_nombres(pd.read_csv("archivo_preuba1.csv", sep=";"))
+    return _unificar_nombres(_enteros_csv(pd.read_csv("archivo_preuba1.csv", sep=";")))
+
+
+_COLS_ENTERAS = ("N_Torneo", "Rep", "pokemon vencidos", "Walkover", "llave_torneo")
+
+
+def _enteros_csv(df):
+    """El export del notebook a veces deja estas columnas como decimales (95.0): rompe range(), los f-strings
+    ("Torneo 95.0") y los cruces por clave. Si no tienen vacíos y todos son enteros, vuelven a int."""
+    for c in _COLS_ENTERAS:
+        if c in df.columns and pd.api.types.is_float_dtype(df[c]):
+            v = df[c]
+            if v.notna().all() and (v == v.round()).all():
+                df[c] = v.astype("int64")
+    return df
 
 def load_data():
     try:
