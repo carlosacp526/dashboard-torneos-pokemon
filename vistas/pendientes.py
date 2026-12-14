@@ -1,3 +1,4 @@
+import io
 import re
 import streamlit as st
 import pandas as pd
@@ -9,6 +10,7 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import load_data, normalize_columns, ensure_fields, obtener_banner, obtener_banner_torneo
+from utils import leer_celulares_cifrado
 from vistas.elo import get_round_order
 
 # ── Zonas horarias por país ────────────────────────────────────────────────────
@@ -42,6 +44,9 @@ def cargar_celulares():
     for path in [EXCEL_CELULARES, "celulares.xlsx", "celulares_xlsx.xlsx"]:
         if os.path.exists(path):
             return _parsear_celulares(pd.read_excel(path))
+    datos = leer_celulares_cifrado()   # servidor: data/celulares.enc + clave en los secretos
+    if datos:
+        return _parsear_celulares(pd.read_excel(io.BytesIO(datos)))
     return {}
 
 
@@ -815,8 +820,8 @@ Al anotarte con tu número en la planilla de la liga, confirmas que leíste y ac
         # queda solo en la memoria de esta sesión, detrás de la contraseña.
         celulares = celulares or st.session_state.get("celulares_subidos", {})
         if not celulares:
-            st.info(f"📱 Sube tu **{EXCEL_CELULARES}** (columnas: Jugador, Telefono, Pais, Codigo). "
-                    "No se guarda en el servidor: solo dura esta sesión.")
+            st.info(f"📱 No hay teléfonos cargados en el servidor (falta data/celulares.enc o la clave `celulares_clave` en los secretos). "
+                    f"Mientras tanto sube tu **{EXCEL_CELULARES}** (columnas: Jugador, Telefono, Pais, Codigo): solo dura esta sesión.")
             subido = st.file_uploader("Excel de teléfonos", type=["xlsx"], key="wa_celulares_upload")
             if subido is None:
                 st.stop()

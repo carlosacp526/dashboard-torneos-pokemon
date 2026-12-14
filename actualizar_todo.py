@@ -28,7 +28,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 LOCK = os.path.join(ROOT, "data", ".actualizando.lock")
-ARCHIVOS = ["data/logros_comunidad.pkl", "data/score_xtream.pkl", "data/score_xtream.csv", "data/scouting_cache.pkl", "data/ficha_fuga.pkl", "data/modelo_fuga_v2.pkl", "data/jugadores_pais.csv", "rankings_monotype"]
+ARCHIVOS = ["data/logros_comunidad.pkl", "data/score_xtream.pkl", "data/score_xtream.csv", "data/scouting_cache.pkl", "data/ficha_fuga.pkl", "data/modelo_fuga_v2.pkl", "data/jugadores_pais.csv", "data/celulares.enc", "rankings_monotype"]
 CONFIG_GIT = ["-c", "core.autocrlf=false"]
 
 
@@ -38,7 +38,9 @@ def log(msg):
 
 def _pasos(forzar):
     """Recalcula lo que haga falta. Devuelve True si regeneró algo."""
-    from utils import exportar_paises   # antes del scouting: su huella incluye este CSV
+    from utils import exportar_paises, exportar_celulares   # antes del scouting: su huella incluye el CSV de países
+    if exportar_celulares():
+        log("Teléfonos: data/celulares.enc cifrado de nuevo")
     log("Países: CSV público actualizado" if exportar_paises() else "Países: al día")
     from utils import load_data
     df_raw = load_data()

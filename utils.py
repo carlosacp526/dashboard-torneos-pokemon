@@ -1033,3 +1033,46 @@ def exportar_paises():
     with open(CSV_PAISES, "w", encoding="utf-8", newline="\n") as f:
         f.write(nuevo)
     return True
+
+
+# ── Teléfonos de los jugadores, cifrados ─────────────────────────────────
+# El repositorio es público: en vez de celulares.xlsx se sube data/celulares.enc (Fernet). Sin la clave `celulares_clave`
+# (secretos de Streamlit o .streamlit/secrets.toml) es ilegible. actualizar_todo.py lo regenera cuando cambia el Excel.
+CELULARES_ENC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "celulares.enc")
+
+
+def _fernet():
+    from torneos_db import secreto
+    clave = secreto("celulares_clave")
+    if not clave:
+        return None
+    from cryptography.fernet import Fernet
+    return Fernet(clave.encode() if isinstance(clave, str) else clave)
+
+
+def leer_celulares_cifrado():
+    """Bytes del Excel de teléfonos descifrado, o None si falta el archivo, la clave o no coincide."""
+    try:
+        f = _fernet()
+        if f is None or not os.path.exists(CELULARES_ENC):
+            return None
+        with open(CELULARES_ENC, "rb") as fh:
+            return f.decrypt(fh.read())
+    except Exception:
+        return None
+
+
+def exportar_celulares():
+    """Cifra celulares.xlsx -> data/celulares.enc. Devuelve True si cambió (si el contenido es el mismo no reescribe)."""
+    ruta = _excel_privado()
+    f = _fernet()
+    if not ruta or f is None:
+        return False
+    with open(ruta, "rb") as fh:
+        datos = fh.read()
+    if leer_celulares_cifrado() == datos:
+        return False
+    os.makedirs(os.path.dirname(CELULARES_ENC), exist_ok=True)
+    with open(CELULARES_ENC, "wb") as fh:
+        fh.write(f.encrypt(datos))
+    return True
