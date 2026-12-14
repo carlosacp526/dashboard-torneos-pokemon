@@ -1047,6 +1047,7 @@ def _fernet():
     if not clave:
         return None
     from cryptography.fernet import Fernet
+    clave = clave.strip() if isinstance(clave, str) else clave
     return Fernet(clave.encode() if isinstance(clave, str) else clave)
 
 
@@ -1076,3 +1077,30 @@ def exportar_celulares():
     with open(CELULARES_ENC, "wb") as fh:
         fh.write(f.encrypt(datos))
     return True
+
+
+def diagnostico_celulares():
+    """Texto corto con la razón por la que no se pudieron leer los teléfonos cifrados (nunca incluye la clave)."""
+    if not os.path.exists(CELULARES_ENC):
+        return "no está el archivo data/celulares.enc en el servidor (¿ya se desplegó el último commit?)"
+    try:
+        from torneos_db import secreto
+        clave = secreto("celulares_clave")
+    except Exception:
+        clave = ""
+    if not clave:
+        return "falta `celulares_clave` en Settings → Secrets (o el nombre está mal escrito)"
+    try:
+        from cryptography.fernet import Fernet
+    except Exception:
+        return "el servidor aún no instaló la librería `cryptography` (reinicia la app: Manage app → Reboot)"
+    try:
+        f = Fernet(clave.strip().encode())
+    except Exception:
+        return f"la clave de los secretos no tiene el formato correcto (mide {len(clave)} caracteres; debe medir 44, sin espacios)"
+    try:
+        with open(CELULARES_ENC, "rb") as fh:
+            f.decrypt(fh.read())
+    except Exception:
+        return "la clave de los secretos es distinta a la que cifró el archivo (copia de nuevo la línea de secrets.toml)"
+    return "la clave y el archivo están bien, pero no se pudo leer el Excel descifrado"

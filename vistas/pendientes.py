@@ -10,7 +10,7 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import load_data, normalize_columns, ensure_fields, obtener_banner, obtener_banner_torneo
-from utils import leer_celulares_cifrado
+from utils import leer_celulares_cifrado, diagnostico_celulares
 from vistas.elo import get_round_order
 
 # ── Zonas horarias por país ────────────────────────────────────────────────────
@@ -820,7 +820,7 @@ Al anotarte con tu número en la planilla de la liga, confirmas que leíste y ac
         # queda solo en la memoria de esta sesión, detrás de la contraseña.
         celulares = celulares or st.session_state.get("celulares_subidos", {})
         if not celulares:
-            st.info(f"📱 No hay teléfonos cargados en el servidor (falta data/celulares.enc o la clave `celulares_clave` en los secretos). "
+            st.info(f"📱 No hay teléfonos cargados en el servidor: {diagnostico_celulares()}. "
                     f"Mientras tanto sube tu **{EXCEL_CELULARES}** (columnas: Jugador, Telefono, Pais, Codigo): solo dura esta sesión.")
             subido = st.file_uploader("Excel de teléfonos", type=["xlsx"], key="wa_celulares_upload")
             if subido is None:
