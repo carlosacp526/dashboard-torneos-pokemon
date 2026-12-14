@@ -384,7 +384,7 @@ MONOTYPE1_TIPOS = {
     ,81:"GRANDE",82:"MEDIANO",83:"GRANDE",77:"SPECIAL",84: "GRANDE",85:"MEDIANO",86:"SPECIAL"
     ,87:"MEDIANO",88:"SPECIAL",
     89:"MEDIANO",90:"GRANDE",91:"SPECIAL" ,92:"MEDIANO"  # CHAMPIONS BSS M-C, 16 jugadores
-,93:"MEDIANO" ,94:"MEDIANO" ,96:"MEDIANO" ,97:"MEDIANO",98:"GRANDE"}
+,93:"MEDIANO" ,94:"MEDIANO" ,95:"GRANDE",96:"MEDIANO" ,97:"MEDIANO",98:"GRANDE"}
 MONOTYPE1_POSICIONES = {
     # >>> Estructura: N_Torneo → { "FORMATO": {jugador: "Posición", ...}, ... }
     # Un mismo torneo puede tener SINGLES, DOBLES y/o VGC.
@@ -1002,7 +1002,7 @@ MONOTYPE1_POSICIONES = {
                 "CaradeCoso":     "Top16",
                 "DarkM17":     "Top16",
                 "JaLax":     "Top16",
-                "shotper":     "Top16",
+                "Shotper":     "Top16",
                 "ZapeohDev":     "Top16",
         
                 }} 
@@ -1104,7 +1104,31 @@ MONOTYPE1_POSICIONES = {
                 "SasoriVzla7":     "Top8"
         
         
-                }}
+                }},
+
+95: {
+              "SINGLES": {
+                "Peruano Tactico":   "Campeón",
+                "Porygon Z": "Subcampeón",
+                "Angello77":     "Top4",
+                "Arnau":     "Top4",
+        
+                "D'AllFather":     "Top8",
+                "Jaspersd25":     "Top8",
+                "MafiaPolar6242":     "Top8",
+                "mathixd1":     "Top8",
+        
+        
+                "Edenking":     "Top16",
+                "Ger":     "Top16",
+                "LobilloS":     "Top16",
+                "Mr.Shadowdusk":     "Top16",
+                "Okari958":     "Top16",
+                "ShinkaHMA":     "Top16",
+                "Shotper":     "Top16",
+                "skll02":     "Top16",
+        
+                }} 
         ,
 
 96: {
