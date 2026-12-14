@@ -1066,7 +1066,10 @@ def leer_celulares_cifrado():
 def exportar_celulares():
     """Cifra celulares.xlsx -> data/celulares.enc. Devuelve True si cambió (si el contenido es el mismo no reescribe)."""
     ruta = _excel_privado()
-    f = _fernet()
+    try:
+        f = _fernet()
+    except Exception:   # falta `cryptography` en este Python: no debe frenar el resto del recálculo
+        return False
     if not ruta or f is None:
         return False
     with open(ruta, "rb") as fh:
