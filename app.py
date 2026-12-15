@@ -73,6 +73,7 @@ p_inicio = _pagina("inicio", "Inicio", "home", "inicio", default=True)
 p_analisis = _pagina("analisis", "Análisis General", "analytics", "analisis")
 p_jugadores = _pagina("jugadores", "Jugadores", "person", "jugadores")
 p_wrapped = _pagina("wrapped", "Wrapped", "celebration", "wrapped")
+p_votaciones = _pagina("votaciones", "Votaciones", "how_to_vote", "votaciones")
 p_trayectoria = _pagina("trayectoria", "Trayectoria", "timeline", "trayectoria")
 p_trayectoria_ligas = _pagina("trayectoria_ligas", "Trayectoria de Ligas", "route", "trayectoria-ligas")
 p_perfiles = _pagina("perfiles", "Perfiles de Juego", "badge", "perfiles")
@@ -107,6 +108,7 @@ st.session_state["_pages"] = {
     "analisis":   p_analisis,
     "jugadores":  p_jugadores,
     "wrapped":    p_wrapped,
+    "votaciones": p_votaciones,
     "trayectoria": p_trayectoria,
     "trayectoria_ligas": p_trayectoria_ligas,
     "meta":       p_meta,
@@ -155,7 +157,7 @@ st.session_state["_pages"] = {
 pg = st.navigation({
     "Inicio": [p_inicio],
     "Análisis": [p_analisis, p_mundial, p_replays, p_meta, p_ficha_pokemon, p_social, p_estilo, p_logros_analisis, p_rachas, p_estadisticas_replay, p_score_xtream],
-    "Jugadores": [p_jugadores, p_trayectoria, p_trayectoria_ligas, p_perfiles, p_tickets, p_wrapped, p_tcg, p_headtohead],
+    "Jugadores": [p_jugadores, p_trayectoria, p_trayectoria_ligas, p_perfiles, p_tickets, p_wrapped, p_votaciones, p_tcg, p_headtohead],
     "Competencia": [p_en_curso, p_reglamento, p_rankings, p_ligas, p_torneos, p_mis_torneos, p_cypher, p_ascenso, p_ladder_ascenso, p_seeding],
     # Sección grande para eventos fuera de la competencia regular. Cada evento es una subsección (página):
     # hoy Roleplay; el Torneo 100 se suma aquí cuando esté la info.

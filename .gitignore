@@ -27,3 +27,4 @@ celulares_xlsx.xlsx
 
 # Archivos temporales de Excel (abierto)
 ~$*
+data/votaciones_local.json

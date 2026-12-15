@@ -57,6 +57,8 @@ GRUPOS = [
              ["🎫 Pedir o reclamar un WO", "⚠️ Reportar errores y agravios", "💡 Sugerir torneos y ver la respuesta"]),
             ("wrapped", "🎁", "Wrapped",
              ["🎁 Tu año como historias para compartir", "📊 Victorias, racha, rivales y Pokémon", "⚡ Elo, logros y percentiles"]),
+            ("votaciones", "🗳️", "Votaciones",
+             ["🗳️ Mejor Jugador, Torneo y Formato del año", "🏆 Nominados según los datos", "📊 Resultado al cerrar"]),
             ("tcg", "🃏", "Carta TCG",
              ["🃏 Carta estilo trading card", "📸 Foto del jugador", "📊 Stats resumidas"]),
             ("headtohead", "⚔️", "Head-to-Head",
