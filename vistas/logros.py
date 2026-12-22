@@ -196,7 +196,7 @@ LOGROS = [
 {"id":"TI02","num":102,"cat":"Torneo","rareza":"Bronce","icon":"💧","xp":200,"name":"Maestro Agua",     "desc":"Participa en torneo Monotype Agua (T69)"},
 {"id":"TI03","num":103,"cat":"Torneo","rareza":"Bronce","icon":"🌿","xp":200,"name":"Maestro Planta",   "desc":"Participa en torneo Monotype Planta (T83)"},
 {"id":"TI04","num":104,"cat":"Torneo","rareza":"Bronce","icon":"⚡","xp":200,"name":"Maestro Eléctrico","desc":"Participa en torneo Monotype Eléctrico (T95)"},
-{"id":"TI05","num":105,"cat":"Torneo","rareza":"Bronce","icon":"🧊","xp":200,"name":"Maestro Hielo",    "desc":"Participa en torneo Monotype Hielo (T??)"},
+{"id":"TI05","num":105,"cat":"Torneo","rareza":"Bronce","icon":"🧊","xp":200,"name":"Maestro Hielo",    "desc":"Participa en torneo Monotype Hielo (T100)"},
 {"id":"TI06","num":106,"cat":"Torneo","rareza":"Bronce","icon":"👊","xp":200,"name":"Maestro Lucha",    "desc":"Participa en torneo Monotype Lucha (T??)"},
 {"id":"TI07","num":107,"cat":"Torneo","rareza":"Bronce","icon":"☠️","xp":200,"name":"Maestro Veneno",   "desc":"Participa en torneo Monotype Veneno (T??)"},
 {"id":"TI08","num":108,"cat":"Torneo","rareza":"Bronce","icon":"🌍","xp":200,"name":"Maestro Tierra",   "desc":"Participa en torneo Monotype Tierra (T??)"},
@@ -916,7 +916,7 @@ def evaluar_logros(
         "TI02": {69},  # Agua
         "TI03": {83},  # Planta
         "TI04": {95},  # Eléctrico
-        "TI05": set(),  # Hielo — aún no jugado
+        "TI05": {100},  # Hielo
         "TI06": set(),  # Lucha — aún no jugado
         "TI07": set(),  # Veneno — aún no jugado
         "TI08": set(),  # Tierra — aún no jugado
