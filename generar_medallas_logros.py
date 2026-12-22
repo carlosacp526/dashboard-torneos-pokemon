@@ -123,7 +123,7 @@ def glifo_top7(d, p):
 
 
 def _glifo_cifra(d, p, cifra, rotulo):
-    tam = 30 if len(cifra) <= 2 else 22
+    tam = 30 if len(cifra) <= 2 else (20 if len(cifra) == 3 else 17)
     _texto_centrado(d, (80, 94), cifra, _font(tam), p["shine"])
     _texto_centrado(d, (80, 114), rotulo, _font(8), p["shine"])
 
@@ -165,6 +165,39 @@ GLIFOS = {
     "PA13": lambda d, p: _glifo_cifra(d, p, "75", "TORNEOS"),
     "PR09": lambda d, p: _glifo_cifra(d, p, "30K", "XP"),
     "TO34": glifo_mono,
+    # huecos de secuencias y líneas nuevas (234-265)
+    "VI30": lambda d, p: _glifo_cifra(d, p, "4", "TORNEOS"),
+    "PA14": lambda d, p: _glifo_cifra(d, p, "10", "TORNEOS"),
+    "VI31": lambda d, p: _glifo_cifra(d, p, "25", "VICT."),
+    "VI32": lambda d, p: _glifo_cifra(d, p, "500", "VICT."),
+    "LI21": lambda d, p: _glifo_cifra(d, p, "150", "LIGA"),
+    "LI22": lambda d, p: _glifo_cifra(d, p, "60", "VICT."),
+    "LI23": lambda d, p: _glifo_cifra(d, p, "10", "MVP"),
+    "RK21": lambda d, p: _glifo_cifra(d, p, "1400", "ELO"),
+    "PR14": lambda d, p: _glifo_cifra(d, p, "150", "LOGROS"),
+    "PR15": lambda d, p: _glifo_cifra(d, p, "3K", "XP"),
+    "SP26": lambda d, p: _glifo_cifra(d, p, "1", "AÑO"),
+    "SP27": lambda d, p: _glifo_cifra(d, p, "2", "AÑOS"),
+    "SP28": lambda d, p: _glifo_cifra(d, p, "3", "AÑOS"),
+    "SP29": lambda d, p: _glifo_cifra(d, p, "12", "MESES"),
+    "ES25": lambda d, p: _glifo_cifra(d, p, "5", "EVENTOS"),
+    "ES26": lambda d, p: _glifo_cifra(d, p, "10", "EVENTOS"),
+    "ES27": lambda d, p: _glifo_cifra(d, p, "25", "EVENTOS"),
+    "SO23": lambda d, p: _glifo_cifra(d, p, "50", "RIVALES"),
+    "SO24": lambda d, p: _glifo_cifra(d, p, "100", "RIVALES"),
+    "ES28": lambda d, p: _glifo_cifra(d, p, "CH", "CHAMPIONS"),
+    "ES29": lambda d, p: _glifo_cifra(d, p, "OLD", "RETRO"),
+    "ES30": lambda d, p: _glifo_cifra(d, p, "R2", "DOBLES"),
+    "ES31": lambda d, p: _glifo_cifra(d, p, "UU", "TIER"),
+    "ES32": lambda d, p: _glifo_cifra(d, p, "GC", "ORRE"),
+    "SP30": lambda d, p: _glifo_cifra(d, p, "1", "MUNDIAL"),
+    "SP31": lambda d, p: _glifo_cifra(d, p, "2", "MUNDIAL"),
+    "SP32": lambda d, p: _glifo_cifra(d, p, "ALL", "MUNDIAL"),
+    "SP33": lambda d, p: _glifo_cifra(d, p, "ORI", "MUNDIAL"),
+    "SP34": lambda d, p: _glifo_cifra(d, p, "GEN", "MUNDIAL"),
+    "SP35": lambda d, p: _glifo_cifra(d, p, "MONO", "MUNDIAL"),
+    "RP16": lambda d, p: _glifo_cifra(d, p, "50", "ESPECIES"),
+    "RP17": lambda d, p: _glifo_cifra(d, p, "100", "ESPECIES"),
 }
 
 

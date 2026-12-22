@@ -4,6 +4,7 @@ Fuente: logros_pokemon.xlsx
 """
 
 import streamlit as st
+import re
 import pandas as pd
 import os, base64, glob, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -103,13 +104,13 @@ LOGROS = [
     {"id":"RK04","num":32,"cat":"Ranking",      "rareza":"Plata",     "icon":"🏅","xp":400,  "name":"Top 50",                "desc":"Llega al Top 50 del ranking de Score_completo"},
     {"id":"RK05","num":33,"cat":"Ranking",      "rareza":"Oro",       "icon":"🌠","xp":800,  "name":"Top 10",                "desc":"Llega al Top 10 del ranking de Score_completo"},
     {"id":"RK06","num":34,"cat":"Ranking",      "rareza":"Legendario","icon":"👑","xp":1600, "name":"Número Uno",            "desc":"Llega al puesto 1 del ranking de Score_completo"},
-    {"id":"RK07","num":35,"cat":"Ranking",      "rareza":"Bronce",    "icon":"🔢","xp":100,  "name":"ELO 1000",              "desc":"Alcanza 1000 pts de ELO al finalizar un mes"},
+    {"id":"RK07","num":35,"cat":"Ranking",      "rareza":"Bronce",    "icon":"🔢","xp":100,  "name":"ELO 1100",              "desc":"Alcanza 1100 pts de ELO al finalizar un mes"},
     {"id":"RK08","num":36,"cat":"Ranking",      "rareza":"Plata",     "icon":"🔢","xp":300,  "name":"ELO 1200",              "desc":"Alcanza 1200 pts de ELO al finalizar un mes"},
     {"id":"RK09","num":37,"cat":"Ranking",      "rareza":"Oro",       "icon":"🔢","xp":600,  "name":"ELO 1300",              "desc":"Alcanza 1300 pts de ELO al finalizar un mes"},
     {"id":"RK10","num":38,"cat":"Ranking",      "rareza":"Legendario","icon":"🔢","xp":1600, "name":"ELO Máster",            "desc":"Alcanza 1500 pts de ELO al finalizar un mes"},
     # ── ESTRATEGIA (14) ──────────────────────────────────────────────────────
     {"id":"ES01","num":39,"cat":"Estrategia",   "rareza":"Bronce",    "icon":"🔒","xp":100,  "name":"Maestro de Tipos",      "desc":"Participa en un torneo de MONOTYPE"},
-    {"id":"ES02","num":40,"cat":"Estrategia",   "rareza":"Bronce",    "icon":"💡","xp":100,  "name":"Mastro del Random",     "desc":"Participa en un torneo de Random Singles"},
+    {"id":"ES02","num":40,"cat":"Estrategia",   "rareza":"Bronce",    "icon":"💡","xp":100,  "name":"Maestro del Random",     "desc":"Participa en un torneo de Random Singles"},
     {"id":"ES03","num":41,"cat":"Estrategia",   "rareza":"Bronce",    "icon":"🛡️","xp":100,  "name":"Anti-Meta",             "desc":"30% WR en un formato con 5+ partidas en un mes"},
     {"id":"ES04","num":42,"cat":"Estrategia",   "rareza":"Plata",     "icon":"⏳","xp":300,  "name":"Stall Master",          "desc":"40% WR en un formato con 5+ partidas en un mes"},
     {"id":"ES05","num":43,"cat":"Estrategia",   "rareza":"Plata",     "icon":"⚡","xp":350,  "name":"Hyper Offense",         "desc":"50% WR en un formato con 5+ partidas en un mes"},
@@ -121,7 +122,7 @@ LOGROS = [
     {"id":"ES11","num":49,"cat":"Estrategia",   "rareza":"Bronce",    "icon":"🚫","xp":50,   "name":"Maestro de VGC",        "desc":"Participa una batalla en Formato_esp de VGC"},
     {"id":"ES12","num":50,"cat":"Estrategia",   "rareza":"Bronce",    "icon":"💫","xp":50,   "name":"Maestro de LC",         "desc":"Participa en una batalla de LC (Singles o Dobles)"},
     {"id":"ES13","num":51,"cat":"Estrategia",   "rareza":"Bronce",    "icon":"💪","xp":50,   "name":"Maestro de UBERS",      "desc":"Participa una batalla en Formato_esp de UBERS"},
-    {"id":"ES14","num":52,"cat":"Estrategia",   "rareza":"Plata",     "icon":"🌿","xp":250,  "name":"Campeón OUs",           "desc":"Participa una batalla en Formato_esp de OU y DOU"},
+    {"id":"ES14","num":52,"cat":"Estrategia",   "rareza":"Plata",     "icon":"🌿","xp":250,  "name":"Doble OU",              "desc":"Participa una batalla en Formato_esp de OU y otra de DOU"},
     {"id":"ES15","num":91,"cat":"Estrategia",   "rareza":"Bronce",    "icon":"💡","xp":100,  "name":"Maestro del Natdex",    "desc":"Participa una batalla de Formato_esp de NAT DEX"},
     # ── TORNEO (12) ──────────────────────────────────────────────────────────
     {"id":"TO01","num":53,"cat":"Torneo",       "rareza":"Bronce",    "icon":"🎲","xp":100,  "name":"Campeón del Caos",      "desc":"Participa una batalla con Random Battle"},
@@ -297,7 +298,7 @@ LOGROS = [
 {"id":"RK15","num":203,"cat":"Ranking","rareza":"Bronce","icon":"🆕","xp":50,  "name":"Primer Registro",      "desc":"Alcanza un Score_completo mayor a 0"},
 {"id":"RK16","num":204,"cat":"Ranking","rareza":"Bronce","icon":"📈","xp":50,  "name":"Subida Chica",         "desc":"Sube de Elo (cualquier cantidad) de un mes a otro"},
 {"id":"RK17","num":205,"cat":"Ranking","rareza":"Bronce","icon":"🔄","xp":100, "name":"Bajón Superado",       "desc":"Baja de Elo en un mes y lo recupera al mes siguiente"},
-{"id":"RK18","num":206,"cat":"Ranking","rareza":"Bronce","icon":"🔢","xp":75,  "name":"ELO 900",              "desc":"Alcanza 900 pts de ELO al finalizar un mes"},
+{"id":"RK18","num":206,"cat":"Ranking","rareza":"Bronce","icon":"🔢","xp":75,  "name":"ELO 1050",             "desc":"Alcanza 1050 pts de ELO al finalizar un mes"},
 {"id":"RK19","num":207,"cat":"Ranking","rareza":"Bronce","icon":"⚖️","xp":75,  "name":"Mes Parejo",           "desc":"Termina un mes con winrate de exactamente 50% (mín. 4 partidas)"},
 {"id":"RK20","num":208,"cat":"Ranking","rareza":"Bronce","icon":"🔥","xp":50,  "name":"Primera Racha",        "desc":"Encadena 2 victorias seguidas"},
 {"id":"ES21","num":209,"cat":"Estrategia","rareza":"Bronce","icon":"🌬️","xp":50,  "name":"Cambio de Aire",       "desc":"Juega en 2+ Tiers distintos"},
@@ -331,6 +332,38 @@ LOGROS = [
 {"id":"VI29","num":231,"cat":"Victorias",    "rareza":"Legendario", "icon":"👑","xp":2000, "name":"Dinastía",               "desc":"Gana dos torneos consecutivos (N y N+1)"},
 {"id":"PA13","num":232,"cat":"Participación","rareza":"Oro", "icon":"🏟️","xp":900, "name":"Veterano de Torneos",    "desc":"Participa en 75 torneos finalizados"},
 {"id":"TO34","num":233,"cat":"Torneo",       "rareza":"Legendario", "icon":"🎨","xp":1600, "name":"Campeón Monotype",       "desc":"Gana un torneo Monotype"},
+{"id":"VI30","num":234,"cat":"Victorias","rareza":"Oro","icon":"🏆","xp":800, "name":"Tetracampeón", "desc":"Gana 4 torneos"},
+{"id":"PA14","num":235,"cat":"Participación","rareza":"Bronce","icon":"🎟️","xp":150, "name":"Diez Torneos", "desc":"Participa en 10 torneos finalizados"},
+{"id":"VI31","num":236,"cat":"Victorias","rareza":"Bronce","icon":"✅","xp":100, "name":"25 Victorias", "desc":"Gana 25 partidas en total"},
+{"id":"VI32","num":237,"cat":"Victorias","rareza":"Legendario","icon":"💯","xp":2500, "name":"Medio Millar", "desc":"Gana 500 partidas en total"},
+{"id":"LI21","num":238,"cat":"Ligas","rareza":"Legendario","icon":"🛡️","xp":1800, "name":"Titán de Liga", "desc":"Juega 150 batallas de Liga en total"},
+{"id":"LI22","num":239,"cat":"Ligas","rareza":"Legendario","icon":"⚔️","xp":1600, "name":"Gran Verdugo de Liga", "desc":"Gana 60 batallas de Liga en total"},
+{"id":"LI23","num":240,"cat":"Ligas","rareza":"Legendario","icon":"🌟","xp":1800, "name":"MVP de Leyenda", "desc":"Acumula 10 MVPs de jornada de liga"},
+{"id":"RK21","num":241,"cat":"Ranking","rareza":"Oro","icon":"🔢","xp":800, "name":"ELO 1400", "desc":"Alcanza 1400 pts de ELO"},
+{"id":"PR14","num":242,"cat":"Progresión","rareza":"Legendario","icon":"🎖️","xp":3000, "name":"150 Logros", "desc":"Desbloquea 150 logros en total"},
+{"id":"PR15","num":243,"cat":"Progresión","rareza":"Bronce","icon":"💠","xp":100, "name":"XP Acumulado 3K", "desc":"Acumula 3,000 puntos XP"},
+{"id":"SP26","num":244,"cat":"Especial","rareza":"Bronce","icon":"🎂","xp":100, "name":"Primer Aniversario", "desc":"Juega al menos 1 año desde tu primera partida"},
+{"id":"SP27","num":245,"cat":"Especial","rareza":"Plata","icon":"📆","xp":300, "name":"Dos Años en Pista", "desc":"Juega al menos 2 años desde tu primera partida"},
+{"id":"SP28","num":246,"cat":"Especial","rareza":"Oro","icon":"🏛️","xp":700, "name":"Tres Años de Historia", "desc":"Juega al menos 3 años desde tu primera partida"},
+{"id":"SP29","num":247,"cat":"Especial","rareza":"Oro","icon":"🗓️","xp":700, "name":"Año Completo", "desc":"Juega en los 12 meses de un mismo año"},
+{"id":"ES25","num":248,"cat":"Estrategia","rareza":"Bronce","icon":"🎪","xp":100, "name":"Probando Eventos", "desc":"Juega en 5 eventos distintos"},
+{"id":"ES26","num":249,"cat":"Estrategia","rareza":"Plata","icon":"🎪","xp":300, "name":"Coleccionista de Eventos", "desc":"Juega en 10 eventos distintos"},
+{"id":"ES27","num":250,"cat":"Estrategia","rareza":"Oro","icon":"🎪","xp":800, "name":"Trotamundos", "desc":"Juega en 25 eventos distintos"},
+{"id":"SO23","num":251,"cat":"Social","rareza":"Oro","icon":"👥","xp":700, "name":"50 Rivales", "desc":"Se enfrentó a 50+ rivales distintos"},
+{"id":"SO24","num":252,"cat":"Social","rareza":"Legendario","icon":"👥","xp":1600, "name":"100 Rivales", "desc":"Se enfrentó a 100+ rivales distintos"},
+{"id":"ES28","num":253,"cat":"Estrategia","rareza":"Bronce","icon":"🏅","xp":100, "name":"Maestro de Champions", "desc":"Participa una batalla en un formato Champions"},
+{"id":"ES29","num":254,"cat":"Estrategia","rareza":"Plata","icon":"📼","xp":250, "name":"Maestro Retro", "desc":"Participa una batalla en Stadium OU o en VGC 2010/2013/2014/2019"},
+{"id":"ES30","num":255,"cat":"Estrategia","rareza":"Bronce","icon":"🎲","xp":100, "name":"Maestro Random Dobles", "desc":"Participa una batalla en Random Dobles"},
+{"id":"ES31","num":256,"cat":"Estrategia","rareza":"Plata","icon":"🥈","xp":250, "name":"Maestro de UU", "desc":"Participa una batalla en un formato UU"},
+{"id":"ES32","num":257,"cat":"Estrategia","rareza":"Plata","icon":"🎮","xp":250, "name":"Orre Colosseum", "desc":"Participa una batalla en Orre Colosseum"},
+{"id":"SP30","num":258,"cat":"Especial","rareza":"Bronce","icon":"🌍","xp":150, "name":"Mundialista", "desc":"Juega una partida en un Mundial"},
+{"id":"SP31","num":259,"cat":"Especial","rareza":"Plata","icon":"🌍","xp":300, "name":"Doble Mundialista", "desc":"Juega en 2 Mundiales distintos"},
+{"id":"SP32","num":260,"cat":"Especial","rareza":"Oro","icon":"🌍","xp":800, "name":"Mundialista Total", "desc":"Juega en todos los Mundiales que se han hecho"},
+{"id":"SP33","num":261,"cat":"Especial","rareza":"Bronce","icon":"🌍","xp":150, "name":"Mundial Orígenes", "desc":"Juega una partida en el Mundial Orígenes"},
+{"id":"SP34","num":262,"cat":"Especial","rareza":"Bronce","icon":"🌍","xp":150, "name":"Mundial Generaciones", "desc":"Juega una partida en el Mundial Generaciones"},
+{"id":"SP35","num":263,"cat":"Especial","rareza":"Bronce","icon":"🌍","xp":150, "name":"Mundial Monotype I", "desc":"Juega una partida en el Mundial Monotype I"},
+{"id":"RP16","num":264,"cat":"Replay","rareza":"Plata","icon":"🧬","xp":300, "name":"50 Especies", "desc":"Usa 50 Pokémon distintos en tus replays"},
+{"id":"RP17","num":265,"cat":"Replay","rareza":"Oro","icon":"🧬","xp":800, "name":"100 Especies", "desc":"Usa 100 Pokémon distintos en tus replays"},
 
 ]
 
@@ -898,7 +931,7 @@ def evaluar_logros(
     r["RK04"] = pos_score is not None and pos_score <= 50
     r["RK05"] = pos_score is not None and pos_score <= 10
     r["RK06"] = pos_score is not None and pos_score <= 1
-    r["RK07"] = elo_maximo >= 1000
+    r["RK07"] = elo_maximo >= 1100
     r["RK08"] = elo_maximo >= 1200
     r["RK09"] = elo_maximo >= 1300
     r["RK10"] = elo_maximo >= 1500
@@ -1891,6 +1924,59 @@ def evaluar_logros(
     r["PA13"] = torneos_part_final >= 75
     r["TO34"] = bool(_torneos_mono & _camp_nums)
 
+    # ── LOGROS NUEVOS (234-265): huecos de secuencias y líneas nuevas ───────
+    r["VI30"] = n_camp_torneo >= 4
+    r["PA14"] = torneos_part_final >= 10
+    r["VI31"] = victorias >= 25
+    r["VI32"] = victorias >= 500
+    r["LI21"] = n_liga_jugadas >= 150
+    r["LI22"] = n_liga_ganadas >= 60
+    r["LI23"] = _n_mvps >= 10
+    r["RK21"] = elo_maximo >= 1400
+    r["SO23"] = len(rivales) >= 50
+    r["SO24"] = len(rivales) >= 100
+
+    _pm_j = pm[pm['Walkover'] != -1] if 'Walkover' in pm.columns else pm
+    _fechas_j = _pm_j['date'].dropna() if 'date' in _pm_j.columns else pd.Series(dtype='datetime64[ns]')
+    _span_dias = int((_fechas_j.max() - _fechas_j.min()).days) if len(_fechas_j) else 0
+    r["SP26"] = _span_dias >= 365
+    r["SP27"] = _span_dias >= 730
+    r["SP28"] = _span_dias >= 1095
+    _meses_por_anio = _fechas_j.groupby(_fechas_j.dt.year).apply(lambda s_: s_.dt.month.nunique()) if len(_fechas_j) else pd.Series(dtype=int)
+    _max_meses_anio = int(_meses_por_anio.max()) if len(_meses_por_anio) else 0
+    r["SP29"] = _max_meses_anio >= 12
+
+    n_eventos = (
+        int(len({str(e_).strip() for e_ in _pm_j['Aka_evento'].dropna() if str(e_).strip()}))
+        if 'Aka_evento' in _pm_j.columns else 0
+    )
+    r["ES25"] = n_eventos >= 5
+    r["ES26"] = n_eventos >= 10
+    r["ES27"] = n_eventos >= 25
+
+    _fe_up = [str(f).upper().strip() for f in formatos_jugados_esp]
+    r["ES28"] = any('CHAMPIONS' in f for f in _fe_up)
+    r["ES29"] = any(f.startswith('STADIUM OU') or f in ('VGC 2010', 'VGC 2013', 'VGC 2014', 'VGC 2019') for f in _fe_up)
+    r["ES30"] = any(f in ('RANDOM DOUBLES', 'RANDOM DOBLES') for f in _fe_up)
+    r["ES31"] = any(f.endswith('UU') for f in _fe_up)
+    r["ES32"] = any('ORRE COLOSSEUM' in f for f in _fe_up)
+
+    # ── MUNDIALES (SP30-35): columna aka_mundial; un Mundial nuevo cuenta solo ──
+    _MUND_NO = {'', 'FUERA_MUNDIAL', 'NAN', 'NONE'}
+    def _mundiales_de(df_):
+        if df_ is None or 'aka_mundial' not in df_.columns:
+            return set()
+        d_ = df_[df_['Walkover'] == 0] if 'Walkover' in df_.columns else df_
+        return {str(x).strip() for x in d_['aka_mundial'].dropna() if str(x).strip().upper() not in _MUND_NO}
+    _mund_jugados = _mundiales_de(pm)
+    _mund_todos = _mundiales_de(df_raw)
+    r["SP30"] = len(_mund_jugados) >= 1
+    r["SP31"] = len(_mund_jugados) >= 2
+    r["SP32"] = bool(_mund_todos) and _mund_todos <= _mund_jugados
+    r["SP33"] = 'Origenes' in _mund_jugados
+    r["SP34"] = 'Generaciones' in _mund_jugados
+    r["SP35"] = 'Monotype_I' in _mund_jugados
+
     # PROGRESIÓN — depende del conteo anterior
     xp_total = sum(l['xp'] for l in LOGROS if r.get(l['id'], False))
     desbloq_bronce = sum(1 for l in LOGROS if l['rareza']=='Bronce' and r.get(l['id'],False))
@@ -1909,6 +1995,8 @@ def evaluar_logros(
     r["PR07"] = xp_total >= 10000
     r["PR08"] = xp_total >= 15000
     r["PR09"] = xp_total >= 30000
+    r["PR14"] = desbloq_total >= 150
+    r["PR15"] = xp_total >= 3000
 
     # ════════════════════════════════════════════════════════════════════
     # TANDA DE BRONCE (45) — RP01-15 (categoría Replay), TO26-33, SO17-22,
@@ -1937,6 +2025,8 @@ def evaluar_logros(
                "RP10","RP11","RP12","RP13","RP14","RP15"]
     r["RP01"] = not _cache_rp.empty
 
+    n_especies_rp = 0
+    r["RP16"] = r["RP17"] = False
     if _cache_rp.empty:
         for _rpid in _RP_IDS:
             r[_rpid] = False
@@ -1977,6 +2067,12 @@ def evaluar_logros(
 
         _leads_rp = _cache_rp[_cache_rp["es_lead"].astype(str) == "True"]["pokemon"].value_counts()
         r["RP15"] = bool(not _leads_rp.empty and _leads_rp.max() >= 3)
+
+        # RP16-17: especies distintas (las formas Mega/Gmax cuentan como su especie base)
+        _especies_rp = {re.sub(r'-(Mega(-[XY])?|Gmax)$', '', str(e_).strip()) for e_ in _cache_rp["pokemon"].dropna() if str(e_).strip()}
+        n_especies_rp = len(_especies_rp)
+        r["RP16"] = n_especies_rp >= 50
+        r["RP17"] = n_especies_rp >= 100
 
     # ── TO26-33 ──────────────────────────────────────────────────────────
     _regex_elim_bronce = 'octavos de final|cuartos de final|dieciseisavos de final|treintaidosavo'
@@ -2120,7 +2216,7 @@ def evaluar_logros(
                 return True
         return False
     r["RK17"] = _bajon_superado()
-    r["RK18"] = bool((_cierre_elo_bronce >= 900).any()) if not _cierre_elo_bronce.empty else False
+    r["RK18"] = bool((_cierre_elo_bronce >= 1050).any()) if not _cierre_elo_bronce.empty else False
 
     def _mes_parejo(min_partidas=4):
         if pm.empty or 'date' not in pm.columns or 'winner' not in pm.columns:
@@ -2202,7 +2298,7 @@ def evaluar_logros(
     for _id, _u in [("RK03", 100), ("RK04", 50), ("RK05", 10), ("RK06", 1)]:
         _d(_id, texto=(f"Puesto {pos_score} del ranking de Score_completo (score máximo {score_max:.1f})"
                        if pos_score is not None else "Sin Score_completo aún"))
-    for _id, _u in [("RK07", 1000), ("RK08", 1200), ("RK09", 1300), ("RK10", 1500)]:
+    for _id, _u in [("RK07", 1100), ("RK08", 1200), ("RK09", 1300), ("RK10", 1500)]:
         _d(_id, elo_maximo, _u, f"Elo máximo histórico: {elo_maximo}")
 
     # ESTRATEGIA
@@ -2396,7 +2492,7 @@ def evaluar_logros(
     _d("RK15", score_max, 0, f"Score_completo actual: {score_max:.1f}" if score_max else "Sin Score_completo aún")
     _d("RK16", texto="Subió de Elo de un mes a otro" if r["RK16"] else None)
     _d("RK17", texto="Bajó de Elo un mes y lo recuperó al siguiente" if r["RK17"] else None)
-    _d("RK18", umbral=900, texto="Alcanzó 900+ Elo al cierre de un mes" if r["RK18"] else None)
+    _d("RK18", umbral=1050, texto="Alcanzó 1050+ Elo al cierre de un mes" if r["RK18"] else None)
     _d("RK19", texto="Terminó un mes con winrate exactamente 50%" if r["RK19"] else None)
     _d("RK20", racha_max, 2, f"Racha máxima de victorias: {racha_max}")
 
@@ -2409,6 +2505,38 @@ def evaluar_logros(
     _d("PR12", desbloq_total, 5, f"{desbloq_total} logro(s) desbloqueado(s) en total")
     _d("PR13", xp_total, 500, f"{xp_total} XP acumulado")
     _d("SP23", texto="Volvió a jugar tras 1+ mes de inactividad" if r["SP23"] else None)
+
+    # NUEVOS (234-265)
+    _d("VI30", n_camp_torneo, 4, f"{n_camp_torneo} torneo(s) ganado(s)")
+    _d("PA14", torneos_part_final, 10, f"{torneos_part_final} torneo(s) finalizado(s) jugado(s)")
+    _d("VI31", victorias, 25, f"{victorias} victoria(s) totales")
+    _d("VI32", victorias, 500, f"{victorias} victoria(s) totales")
+    _d("LI21", n_liga_jugadas, 150, f"{n_liga_jugadas} batalla(s) de Liga jugada(s)")
+    _d("LI22", n_liga_ganadas, 60, f"{n_liga_ganadas} batalla(s) de Liga ganada(s)")
+    _d("LI23", _n_mvps, 10, f"{_n_mvps} MVP(s) de jornada")
+    _d("RK21", elo_maximo, 1400, f"Elo máximo histórico: {elo_maximo}")
+    _d("PR14", desbloq_total, 150, f"{desbloq_total} logro(s) desbloqueado(s) en total")
+    _d("PR15", xp_total, 3000, f"{xp_total} XP acumulado")
+    _d("SP26", _span_dias, 365, f"{_span_dias} día(s) entre su primera y su última partida")
+    _d("SP27", _span_dias, 730, f"{_span_dias} día(s) entre su primera y su última partida")
+    _d("SP28", _span_dias, 1095, f"{_span_dias} día(s) entre su primera y su última partida")
+    _d("SP29", _max_meses_anio, 12, f"Su año más activo: {_max_meses_anio} mes(es) distintos")
+    _d("ES25", n_eventos, 5, f"{n_eventos} evento(s) distinto(s)")
+    _d("ES26", n_eventos, 10, f"{n_eventos} evento(s) distinto(s)")
+    _d("ES27", n_eventos, 25, f"{n_eventos} evento(s) distinto(s)")
+    _d("SO23", len(rivales), 50, f"{len(rivales)} rival(es) distinto(s)")
+    _d("SO24", len(rivales), 100, f"{len(rivales)} rival(es) distinto(s)")
+    for _id in ("ES28", "ES29", "ES30", "ES31", "ES32"):
+        _d(_id, texto="Jugó este formato" if r[_id] else None)
+
+    # MUNDIALES y ESPECIES (258-265)
+    _d("SP30", len(_mund_jugados), 1, "Mundiales jugados: " + (", ".join(sorted(_mund_jugados)) or "—"))
+    _d("SP31", len(_mund_jugados), 2, "Mundiales jugados: " + (", ".join(sorted(_mund_jugados)) or "—"))
+    _d("SP32", len(_mund_jugados), len(_mund_todos), f"{len(_mund_jugados)} de {len(_mund_todos)} Mundiales jugados")
+    for _id, _m in [("SP33", "Origenes"), ("SP34", "Generaciones"), ("SP35", "Monotype_I")]:
+        _d(_id, texto=f"Jugó el Mundial {_m}" if r[_id] else None)
+    _d("RP16", n_especies_rp, 50, f"{n_especies_rp} especie(s) distinta(s) en sus replays")
+    _d("RP17", n_especies_rp, 100, f"{n_especies_rp} especie(s) distinta(s) en sus replays")
 
     return r, detalles
 
