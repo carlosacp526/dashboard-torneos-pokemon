@@ -162,7 +162,8 @@ GLIFOS = {
     "VI27": lambda d, p: _glifo_cifra(d, p, "10", "RACHA"),
     "VI28": lambda d, p: _glifo_cifra(d, p, "200", "GANADAS"),
     "VI29": glifo_dos_coronas,
-    "PA13": lambda d, p: _glifo_cifra(d, p, "50", "TORNEOS"),
+    "PA13": lambda d, p: _glifo_cifra(d, p, "75", "TORNEOS"),
+    "PR09": lambda d, p: _glifo_cifra(d, p, "30K", "XP"),
     "TO34": glifo_mono,
 }
 
