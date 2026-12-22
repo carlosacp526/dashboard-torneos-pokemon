@@ -16,7 +16,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 SALIDA = os.path.join("data", "widget_poketubi.json")
-MAX_PENDIENTES = 60
+MAX_PENDIENTES = 24
 
 
 def _fecha(x):
@@ -35,36 +35,70 @@ def construir():
     act = data_elo[data_elo["Actividad"] == "Activo"].sort_values("Elo", ascending=False).head(10)
     top = [{"n": str(r.Participantes), "e": int(round(r.Elo))} for r in act.itertuples()]
 
-    # Torneos en curso = torneos (league TORNEO) con batallas sin jugar (Walkover -1)
-    pend = df[(df["league"] == "TORNEO") & (df["Walkover"] == -1)].dropna(subset=["N_Torneo"]).copy()
-    pend["N_Torneo"] = pend["N_Torneo"].astype(int)
+    # Batallas pendientes reales: sin jugar (Walkover -1) y SIN contar las de "Pendiente" contra "Pendiente"
+    # (llaves futuras todavia sin jugadores)
+    pend = df[df["Walkover"] == -1].copy()
+    for c in ("player1", "player2"):
+        pend[c] = pend[c].astype(str).str.strip()
+    vacio = pend["player1"].str.lower().eq("pendiente") & pend["player2"].str.lower().eq("pendiente")
+    pend = pend[~vacio].copy()
     pend["flim"] = pend["Fecha_max"].apply(_fecha) if "Fecha_max" in pend.columns else None
+    liga_col = "league"
 
+    def _etiqueta(r):
+        if r.league == "TORNEO" and pd.notna(r.N_Torneo):
+            return "T%d" % int(r.N_Torneo)
+        if r.league == "LIGA":
+            return str(r.Ligas_categoria)
+        return str(r.league).capitalize()
+    pend["etq"] = [_etiqueta(r) for r in pend.itertuples()]
+
+    cat = {
+        "torneos": int((pend[liga_col] == "TORNEO").sum()),
+        "ascenso": int((pend[liga_col] == "ASCENSO").sum()),
+        "liga": int((pend[liga_col] == "LIGA").sum()),
+    }
+    cat["otros"] = int(len(pend)) - sum(cat.values())
+
+    # Torneos numerados en curso
+    tor = pend[pend[liga_col] == "TORNEO"].dropna(subset=["N_Torneo"]).copy()
+    tor["N_Torneo"] = tor["N_Torneo"].astype(int)
     torneos = []
-    for n, g in pend.groupby("N_Torneo"):
+    for n, g in tor.groupby("N_Torneo"):
         fechas = sorted(f for f in g["flim"] if f)
         torneos.append({
             "t": int(n),
             "tier": str(g["Tier"].dropna().iloc[0]).strip() if g["Tier"].notna().any() else "",
             "fmt": str(g["Formato"].dropna().iloc[0]).strip() if g["Formato"].notna().any() else "",
-            "fase": str(g["round"].iloc[0]) if "round" in g.columns else "",
+            "fase": str(g["round"].iloc[0]),
             "pend": int(len(g)),
             "prox": fechas[0] if fechas else None,
         })
     torneos.sort(key=lambda x: (x["prox"] or "9999", x["t"]))
 
-    # Batallas pendientes, las mas urgentes primero (fecha limite, luego torneo)
-    pend = pend.sort_values(["flim", "N_Torneo"], na_position="last")
-    batallas = [{
-        "t": int(r.N_Torneo), "a": str(r.player1), "b": str(r.player2),
-        "r": str(r.round), "f": r.flim,
-    } for r in pend.head(MAX_PENDIENTES).itertuples()]
+    # Ligas con batallas pendientes y ascenso
+    ligas = []
+    for l, g in pend[pend[liga_col] == "LIGA"].groupby("Ligas_categoria"):
+        fechas = sorted(f for f in g["flim"] if f)
+        ligas.append({"l": str(l), "pend": int(len(g)), "fase": str(g["Fase_completo"].iloc[0]), "prox": fechas[0] if fechas else None})
+    ligas.sort(key=lambda x: (x["prox"] or "9999", x["l"]))
+    asc = pend[pend[liga_col] == "ASCENSO"]
+    fa = sorted(f for f in asc["flim"] if f)
+    ascenso = {"pend": int(len(asc)), "fase": str(asc["round"].iloc[0]) if len(asc) else "", "prox": fa[0] if fa else None}
+
+    # Proximas batallas (todas las categorias), las mas urgentes primero
+    orden = pend.sort_values(["flim", "etq"], na_position="last")
+    batallas = [{"c": r.etq, "a": r.player1, "b": r.player2, "r": str(r.round), "f": r.flim}
+                for r in orden.head(MAX_PENDIENTES).itertuples()]
 
     return {
         "gen": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "elo": top,
+        "total": int(len(pend)),
+        "cat": cat,
         "torneos": torneos,
-        "pendientes_total": int(len(pend)),
+        "ligas": ligas,
+        "ascenso": ascenso,
         "batallas": batallas,
     }
 
@@ -73,8 +107,8 @@ def main():
     datos = construir()
     with open(SALIDA, "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"Widget: {len(datos['elo'])} en el top, {len(datos['torneos'])} torneos en curso, "
-          f"{len(datos['batallas'])}/{datos['pendientes_total']} batallas -> {SALIDA}")
+    print(f"Widget: {len(datos['elo'])} en el top, {datos['total']} batallas pendientes {datos['cat']}, "
+          f"{len(datos['torneos'])} torneos -> {SALIDA}")
 
 
 if __name__ == "__main__":
