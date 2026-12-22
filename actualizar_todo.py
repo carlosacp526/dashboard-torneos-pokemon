@@ -28,7 +28,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 
 LOCK = os.path.join(ROOT, "data", ".actualizando.lock")
-ARCHIVOS = ["data/logros_comunidad.pkl", "data/score_xtream.pkl", "data/score_xtream.csv", "data/scouting_cache.pkl", "data/ficha_fuga.pkl", "data/modelo_fuga_v2.pkl", "data/jugadores_pais.csv", "data/celulares.enc", "rankings_monotype"]
+ARCHIVOS = ["data/logros_comunidad.pkl", "data/score_xtream.pkl", "data/score_xtream.csv", "data/scouting_cache.pkl", "data/ficha_fuga.pkl", "data/modelo_fuga_v2.pkl", "data/jugadores_pais.csv", "data/celulares.enc", "data/widget_poketubi.json", "rankings_monotype"]
 CONFIG_GIT = ["-c", "core.autocrlf=false"]
 
 
@@ -122,6 +122,17 @@ def _ranking_pngs():
         log(f"Ranking Monotype I: falló ({e})")
 
 
+def _widget_datos():
+    """Regenera data/widget_poketubi.json (Top Elo, torneos en curso y batallas pendientes del widget del iPhone)."""
+    try:
+        import generar_widget_datos as gw
+        t = time.time()
+        gw.main()
+        log(f"Widget iPhone: datos regenerados ({time.time() - t:.0f}s)")
+    except Exception as e:                               # no debe frenar lo demás
+        log(f"Widget iPhone: falló ({e})")
+
+
 def _git(*args):
     return subprocess.run(["git", *CONFIG_GIT, *args], cwd=ROOT, capture_output=True, text=True)
 
@@ -201,6 +212,7 @@ def main():
             if not hizo:
                 break
         _ranking_pngs()
+        _widget_datos()
         if a.commit or a.push:
             _subir(a.push)
         log(f"Listo ({time.time() - t0:.0f}s)")
