@@ -27,6 +27,7 @@ vistas, por ejemplo:
 
 import streamlit as st
 import streamlit.components.v1 as components
+import re
 import pandas as pd
 import numpy as np
 import os
@@ -100,6 +101,17 @@ _score_por_jugador = score_promedio_por_jugador
 LIGAS_CATEGORIAS = ['PJS', 'PES', 'PSS', 'PMS', 'PLS', 'PGS', 'PCS', 'PBS']
 
 
+LIGAS_SIN_INSIGNIA = {'PGS'}  # aún no arranca: quitar de aquí cuando empiece
+
+
+def _ultima_temporada(sub: pd.DataFrame) -> str:
+    """Temporada vigente de una liga: la de mayor número de T (las nuevas aún no tienen fecha en el CSV)."""
+    def _n(t):
+        m = re.search(r'(\d+)$', str(t))
+        return int(m.group(1)) if m else -1
+    return max(sub['Liga_Temporada'].unique(), key=_n)
+
+
 @st.cache_data(ttl=1800, show_spinner=False)
 def _jugadores_liga_vigente(df: pd.DataFrame) -> set:
     """Jugadores (en minúscula) que participaron en la última temporada
@@ -120,15 +132,15 @@ def _jugadores_liga_vigente(df: pd.DataFrame) -> set:
 
     jugadores = set()
     for cat in LIGAS_CATEGORIAS:
-        sub = liga[liga['_cat'] == cat].dropna(subset=['date'])
-        if sub.empty:
+        sub = liga[liga['_cat'] == cat]
+        if sub.empty or cat in LIGAS_SIN_INSIGNIA:
             continue
-        ultima_temp = sub.groupby('Liga_Temporada')['date'].max().idxmax()
+        ultima_temp = _ultima_temporada(sub)
         vigente = sub[sub['Liga_Temporada'] == ultima_temp]
         jugadores |= set(vigente['player1'].astype(str).str.strip().str.lower())
         jugadores |= set(vigente['player2'].astype(str).str.strip().str.lower())
     jugadores.discard('')
-    jugadores.discard('nan')
+    jugadores.discard('nan'); jugadores.discard('pendiente')
     return jugadores
 
 
@@ -151,13 +163,13 @@ def _liga_vigente_por_jugador(df: pd.DataFrame) -> dict:
     liga['_cat'] = liga['Liga_Temporada'].str[:3]
     out = {}
     for cat in LIGAS_CATEGORIAS:
-        sub = liga[liga['_cat'] == cat].dropna(subset=['date'])
-        if sub.empty:
+        sub = liga[liga['_cat'] == cat]
+        if sub.empty or cat in LIGAS_SIN_INSIGNIA:
             continue
-        ultima_temp = sub.groupby('Liga_Temporada')['date'].max().idxmax()
+        ultima_temp = _ultima_temporada(sub)
         vig = sub[sub['Liga_Temporada'] == ultima_temp]
         for j in set(vig['player1'].astype(str).str.strip().str.lower()) | set(vig['player2'].astype(str).str.strip().str.lower()):
-            if j and j != 'nan':
+            if j and j not in ('nan', 'pendiente'):
                 out.setdefault(j, []).append(cat)
     return out
 
