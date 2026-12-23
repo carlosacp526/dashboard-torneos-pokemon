@@ -198,6 +198,22 @@ GLIFOS = {
     "SP35": lambda d, p: _glifo_cifra(d, p, "MONO", "MUNDIAL"),
     "RP16": lambda d, p: _glifo_cifra(d, p, "50", "ESPECIES"),
     "RP17": lambda d, p: _glifo_cifra(d, p, "100", "ESPECIES"),
+    "PA15": lambda d, p: _glifo_cifra(d, p, "3", "SEGUIDOS"),
+    "PA16": lambda d, p: _glifo_cifra(d, p, "6", "SEGUIDOS"),
+    "PA17": lambda d, p: _glifo_cifra(d, p, "10", "SEGUIDOS"),
+    "PA18": lambda d, p: _glifo_cifra(d, p, "5", "SIN WO"),
+    "TO35": lambda d, p: _glifo_cifra(d, p, "TOP4", "x3"),
+    "TO36": lambda d, p: _glifo_cifra(d, p, "TOP2", "x2"),
+    "SP36": lambda d, p: _glifo_cifra(d, p, "3", "EN 1 MES"),
+    "RP18": lambda d, p: _glifo_cifra(d, p, "50", "TURNOS"),
+    "RP19": lambda d, p: _glifo_cifra(d, p, "3", "CRITICOS"),
+    "RP20": lambda d, p: _glifo_cifra(d, p, "10", "BATALLAS"),
+    "RP21": lambda d, p: _glifo_cifra(d, p, "25", "BATALLAS"),
+    "RP22": lambda d, p: _glifo_cifra(d, p, "50", "BATALLAS"),
+    "RP23": lambda d, p: _glifo_cifra(d, p, "10", "VICTORIAS"),
+    "RP24": lambda d, p: _glifo_cifra(d, p, "25", "VICTORIAS"),
+    "RP25": lambda d, p: _glifo_cifra(d, p, "50", "VICTORIAS"),
+    "RP26": lambda d, p: _glifo_cifra(d, p, "3x10", "WINS"),
 }
 
 

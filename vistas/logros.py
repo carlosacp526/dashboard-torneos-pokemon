@@ -364,6 +364,22 @@ LOGROS = [
 {"id":"SP35","num":263,"cat":"Especial","rareza":"Bronce","icon":"🌍","xp":150, "name":"Mundial Monotype I", "desc":"Juega una partida en el Mundial Monotype I"},
 {"id":"RP16","num":264,"cat":"Replay","rareza":"Plata","icon":"🧬","xp":300, "name":"50 Especies", "desc":"Usa 50 Pokémon distintos en tus replays"},
 {"id":"RP17","num":265,"cat":"Replay","rareza":"Oro","icon":"🧬","xp":800, "name":"100 Especies", "desc":"Usa 100 Pokémon distintos en tus replays"},
+{"id":"PA15","num":266,"cat":"Participación","rareza":"Plata","icon":"📆","xp":350, "name":"Tres Seguidos", "desc":"Juega 3 torneos seguidos, sin saltarte ninguno"},
+{"id":"PA16","num":267,"cat":"Participación","rareza":"Oro","icon":"📆","xp":800, "name":"Seis Seguidos", "desc":"Juega 6 torneos seguidos, sin saltarte ninguno"},
+{"id":"PA17","num":268,"cat":"Participación","rareza":"Oro","icon":"📆","xp":800, "name":"Diez Seguidos", "desc":"Juega 10 torneos seguidos, sin saltarte ninguno"},
+{"id":"PA18","num":269,"cat":"Participación","rareza":"Oro","icon":"🧱","xp":800, "name":"Cinco Sin Faltar", "desc":"Juega 5 torneos seguidos sin dar ningún Walkover"},
+{"id":"TO35","num":270,"cat":"Torneo","rareza":"Legendario","icon":"🥉","xp":1600, "name":"Semifinalista Serial", "desc":"Termina en el Top 4 de 3 torneos seguidos"},
+{"id":"TO36","num":271,"cat":"Torneo","rareza":"Legendario","icon":"🥈","xp":1600, "name":"Finalista Serial", "desc":"Termina en el Top 2 de 2 torneos seguidos"},
+{"id":"SP36","num":272,"cat":"Especial","rareza":"Oro","icon":"🗓️","xp":800, "name":"Triple Mes", "desc":"Juega 3 torneos distintos en un mismo mes"},
+{"id":"RP18","num":273,"cat":"Replay","rareza":"Plata","icon":"🐢","xp":300, "name":"Maratón de 50", "desc":"Juega una batalla de 50+ turnos"},
+{"id":"RP19","num":274,"cat":"Replay","rareza":"Plata","icon":"🎲","xp":300, "name":"Suerte Crítica", "desc":"Landea 3+ golpes críticos en una sola batalla"},
+{"id":"RP20","num":275,"cat":"Replay","rareza":"Plata","icon":"🤝","xp":300, "name":"Compañero Fiel", "desc":"Lleva al mismo Pokémon en el equipo en 10 batallas"},
+{"id":"RP21","num":276,"cat":"Replay","rareza":"Oro","icon":"🔗","xp":800, "name":"Inseparables", "desc":"Lleva al mismo Pokémon en el equipo en 25 batallas"},
+{"id":"RP22","num":277,"cat":"Replay","rareza":"Legendario","icon":"💞","xp":1600, "name":"Un Solo Corazón", "desc":"Lleva al mismo Pokémon en el equipo en 50 batallas"},
+{"id":"RP23","num":278,"cat":"Replay","rareza":"Oro","icon":"🍀","xp":800, "name":"Pokémon Fetiche", "desc":"Gana 10 batallas con el mismo Pokémon en el equipo"},
+{"id":"RP24","num":279,"cat":"Replay","rareza":"Legendario","icon":"🧿","xp":1600, "name":"Amuleto de la Suerte", "desc":"Gana 25 batallas con el mismo Pokémon en el equipo"},
+{"id":"RP25","num":280,"cat":"Replay","rareza":"Legendario","icon":"🔥","xp":1600, "name":"Leyenda del Equipo", "desc":"Gana 50 batallas con el mismo Pokémon en el equipo"},
+{"id":"RP26","num":281,"cat":"Replay","rareza":"Oro","icon":"🧩","xp":800, "name":"Todo Terreno", "desc":"Gana 10 batallas con cada uno de 3 Pokémon distintos"},
 
 ]
 
@@ -1977,6 +1993,53 @@ def evaluar_logros(
     r["SP34"] = 'Generaciones' in _mund_jugados
     r["SP35"] = 'Monotype_I' in _mund_jugados
 
+    # ── RACHAS DE TORNEOS, REPLAYS Y POKÉMON FETICHE (266-281) ───────────────
+    _orden_t = []
+    if df_raw is not None and 'league' in df_raw.columns and 'N_Torneo' in df_raw.columns:
+        _orden_t = sorted(set(df_raw[df_raw['league'] == 'TORNEO']['N_Torneo'].dropna().astype(int)))
+    _mis_t = set()
+    _wo_t = set()
+    _por_mes_t = {}
+    if not pm.empty and 'league' in pm.columns and 'N_Torneo' in pm.columns:
+        _pt = pm[pm['league'] == 'TORNEO'].dropna(subset=['N_Torneo']).copy()
+        _pt['N_Torneo'] = _pt['N_Torneo'].astype(int)
+        _mis_t = set(_pt['N_Torneo'])
+        if 'Walkover' in _pt.columns and 'winner' in _pt.columns:
+            _wo_t = set(_pt[(_pt['Walkover'] == 1) & (~_pt['winner'].astype(str).str.contains(pq, case=False, na=False, regex=False))]['N_Torneo'])
+        if 'date' in _pt.columns:
+            for _, _f in _pt.dropna(subset=['date']).iterrows():
+                _por_mes_t.setdefault(_f['date'].to_period('M'), set()).add(int(_f['N_Torneo']))
+
+    def _max_run(conj):
+        mejor = act = 0
+        for t_ in _orden_t:
+            act = act + 1 if t_ in conj else 0
+            mejor = max(mejor, act)
+        return mejor
+
+    _seguidos_t = _max_run(_mis_t)
+    _seguidos_limpios = _max_run(_mis_t - _wo_t)
+    _top4_t, _top2_t = set(), set()
+    if not base_torneo_final.empty:
+        for nt_ in _mis_t & set(torneos_finalizados):
+            _tab = generar_tabla_torneo(base_torneo_final, nt_)
+            if _tab is not None and not _tab.empty:
+                _fila = _tab[_tab['AKA'].str.lower().str.contains(pq, na=False, regex=False)]
+                if not _fila.empty:
+                    _rk = int(_fila['RANK'].iloc[0])
+                    if _rk <= 4: _top4_t.add(nt_)
+                    if _rk <= 2: _top2_t.add(nt_)
+    _seg_top4 = _max_run(_top4_t)
+    _seg_top2 = _max_run(_top2_t)
+    _max_mes_t = max((len(v) for v in _por_mes_t.values()), default=0)
+    r["PA15"] = _seguidos_t >= 3
+    r["PA16"] = _seguidos_t >= 6
+    r["PA17"] = _seguidos_t >= 10
+    r["PA18"] = _seguidos_limpios >= 5
+    r["TO35"] = _seg_top4 >= 3
+    r["TO36"] = _seg_top2 >= 2
+    r["SP36"] = _max_mes_t >= 3
+
     # PROGRESIÓN — depende del conteo anterior
     xp_total = sum(l['xp'] for l in LOGROS if r.get(l['id'], False))
     desbloq_bronce = sum(1 for l in LOGROS if l['rareza']=='Bronce' and r.get(l['id'],False))
@@ -2073,6 +2136,30 @@ def evaluar_logros(
         n_especies_rp = len(_especies_rp)
         r["RP16"] = n_especies_rp >= 50
         r["RP17"] = n_especies_rp >= 100
+
+    _max_turnos_rp = _max_crit_rp = _max_batallas_esp = _max_vic_esp = _n_esp_10v = 0
+    for _rid in ("RP18","RP19","RP20","RP21","RP22","RP23","RP24","RP25","RP26"):
+        r[_rid] = False
+    if not _cache_rp.empty:
+        _rpu = _cache_rp.drop_duplicates(subset=["url"])
+        _max_turnos_rp = int(pd.to_numeric(_rpu["turnos"], errors="coerce").fillna(0).max())
+        _max_crit_rp = int(pd.to_numeric(_rpu["crits_dados"], errors="coerce").fillna(0).max())
+        _cr = _cache_rp.assign(_esp=_cache_rp["pokemon"].astype(str).str.replace(r'-(Mega(-[XY])?|Gmax)$', '', regex=True).str.strip())
+        _cr = _cr[_cr["_esp"] != ""]
+        _bat_esp = _cr.groupby("_esp")["url"].nunique()
+        _vic_esp = _cr[_cr["win"].astype(str) == "True"].groupby("_esp")["url"].nunique()
+        _max_batallas_esp = int(_bat_esp.max()) if len(_bat_esp) else 0
+        _max_vic_esp = int(_vic_esp.max()) if len(_vic_esp) else 0
+        _n_esp_10v = int((_vic_esp >= 10).sum())
+        r["RP18"] = _max_turnos_rp >= 50
+        r["RP19"] = _max_crit_rp >= 3
+        r["RP20"] = _max_batallas_esp >= 10
+        r["RP21"] = _max_batallas_esp >= 25
+        r["RP22"] = _max_batallas_esp >= 50
+        r["RP23"] = _max_vic_esp >= 10
+        r["RP24"] = _max_vic_esp >= 25
+        r["RP25"] = _max_vic_esp >= 50
+        r["RP26"] = _n_esp_10v >= 3
 
     # ── TO26-33 ──────────────────────────────────────────────────────────
     _regex_elim_bronce = 'octavos de final|cuartos de final|dieciseisavos de final|treintaidosavo'
@@ -2537,6 +2624,20 @@ def evaluar_logros(
         _d(_id, texto=f"Jugó el Mundial {_m}" if r[_id] else None)
     _d("RP16", n_especies_rp, 50, f"{n_especies_rp} especie(s) distinta(s) en sus replays")
     _d("RP17", n_especies_rp, 100, f"{n_especies_rp} especie(s) distinta(s) en sus replays")
+    _d("PA15", _seguidos_t, 3, f"Racha máxima: {_seguidos_t} torneo(s) seguido(s)")
+    _d("PA16", _seguidos_t, 6, f"Racha máxima: {_seguidos_t} torneo(s) seguido(s)")
+    _d("PA17", _seguidos_t, 10, f"Racha máxima: {_seguidos_t} torneo(s) seguido(s)")
+    _d("PA18", _seguidos_limpios, 5, f"Racha máxima sin Walkover: {_seguidos_limpios} torneo(s)")
+    _d("TO35", _seg_top4, 3, f"Racha máxima en el Top 4: {_seg_top4} torneo(s) seguido(s)")
+    _d("TO36", _seg_top2, 2, f"Racha máxima en el Top 2: {_seg_top2} torneo(s) seguido(s)")
+    _d("SP36", _max_mes_t, 3, f"Máximo de torneos en un mes: {_max_mes_t}")
+    _d("RP18", _max_turnos_rp, 50, f"Batalla más larga: {_max_turnos_rp} turnos")
+    _d("RP19", _max_crit_rp, 3, f"Máximo de críticos en una batalla: {_max_crit_rp}")
+    for _i_, _u_ in (("RP20", 10), ("RP21", 25), ("RP22", 50)):
+        _d(_i_, _max_batallas_esp, _u_, f"Mismo Pokémon en el equipo: {_max_batallas_esp} batalla(s)")
+    for _i_, _u_ in (("RP23", 10), ("RP24", 25), ("RP25", 50)):
+        _d(_i_, _max_vic_esp, _u_, f"Victorias con el mismo Pokémon en el equipo: {_max_vic_esp}")
+    _d("RP26", _n_esp_10v, 3, f"Pokémon con 10+ victorias: {_n_esp_10v}")
 
     return r, detalles
 
