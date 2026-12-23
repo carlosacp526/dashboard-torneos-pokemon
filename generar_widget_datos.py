@@ -46,7 +46,10 @@ def construir():
     # (solo falta cargar el resultado) y no son pendientes reales
     if "Match_replays" in pend.columns:
         _mr = pend["Match_replays"].astype(str).str.strip().str.lower()
-        pend = pend[pend["Match_replays"].isna() | _mr.isin(["", "nan", "none"])].copy()
+        _vacio_mr = pend["Match_replays"].isna() | _mr.isin(["", "nan", "none"])
+        # Excepcion: en PLS T2 el guion cuenta como vacio (pendiente) hasta que se ponga el link
+        _pls_t2 = pend["Fase_completo"].astype(str).str.strip().str.upper().str.startswith("PLS T2") & _mr.eq("-")
+        pend = pend[_vacio_mr | _pls_t2].copy()
     pend["flim"] = pend["Fecha_max"].apply(_fecha) if "Fecha_max" in pend.columns else None
     liga_col = "league"
 
