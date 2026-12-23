@@ -101,7 +101,7 @@ _score_por_jugador = score_promedio_por_jugador
 LIGAS_CATEGORIAS = ['PJS', 'PES', 'PSS', 'PMS', 'PLS', 'PGS', 'PCS', 'PBS']
 
 
-LIGAS_SIN_INSIGNIA = {'PGS'}  # aún no arranca: quitar de aquí cuando empiece
+LIGAS_SIN_INSIGNIA = set()  # ligas que aún no arrancan (sin insignia)
 
 
 def _ultima_temporada(sub: pd.DataFrame) -> str:
