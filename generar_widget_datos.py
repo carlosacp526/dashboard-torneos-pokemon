@@ -42,6 +42,11 @@ def construir():
         pend[c] = pend[c].astype(str).str.strip()
     vacio = pend["player1"].str.lower().eq("pendiente") & pend["player2"].str.lower().eq("pendiente")
     pend = pend[~vacio].copy()
+    # Solo cuentan las que tienen Match_replays VACIO: con un link, un guion o cualquier texto ya se jugaron
+    # (solo falta cargar el resultado) y no son pendientes reales
+    if "Match_replays" in pend.columns:
+        _mr = pend["Match_replays"].astype(str).str.strip().str.lower()
+        pend = pend[pend["Match_replays"].isna() | _mr.isin(["", "nan", "none"])].copy()
     pend["flim"] = pend["Fecha_max"].apply(_fecha) if "Fecha_max" in pend.columns else None
     liga_col = "league"
 
