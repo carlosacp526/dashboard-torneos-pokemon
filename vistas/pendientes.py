@@ -6,7 +6,7 @@ import requests
 import json
 import os, sys, base64
 import urllib.parse
-from datetime import datetime
+from datetime import datetime, date, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import load_data, normalize_columns, ensure_fields, obtener_banner, obtener_banner_torneo
@@ -95,6 +95,11 @@ def diff_horas(pais_participante: str, pais_rival: str) -> str:
     return f"{abs(diff)}h {signo}"
 
 
+SALUDOS_ESPECIALES = {
+    date(2026, 12, 24): "🎄✨ *¡Feliz Navidad y próspero Año Nuevo!* 🎅🎁🎆🥂",
+}
+
+
 def construir_mensaje(jugador: str, batallas: pd.DataFrame,
                       celulares: dict, pais_participante: str) -> str:
     """Arma el mensaje de WhatsApp personalizado, agrupado por rival."""
@@ -133,6 +138,10 @@ def construir_mensaje(jugador: str, batallas: pd.DataFrame,
         f"Tienes *{n_bat} batalla{'s' if n_bat > 1 else ''} pendiente{'s' if n_bat > 1 else ''}* 🎮",
         "",
     ]
+    # Saludo especial: solo se agrega en las fechas de SALUDOS_ESPECIALES (hora de Perú); el resto de los días no cambia nada.
+    _hoy = (datetime.utcnow() - timedelta(hours=5)).date()
+    if _hoy in SALUDOS_ESPECIALES:
+        lineas[3:3] = [SALUDOS_ESPECIALES[_hoy], ""]
 
     def _obtener_rival(row):
         r = str(row.get('player2', '')) if str(row.get('player1', '')).lower() == jugador.lower() \
