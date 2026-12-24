@@ -503,8 +503,12 @@ def lamina_campeonatos(res):
         sub = " · ".join(x for x in [limpio(_arregla_texto(c.get('evento') or '')), limpio(_arregla_texto(c.get('tier') or ''))]
                          if x and x.lower() != limpio(c['nombre']).lower())
         if sub:
-            fs = ajustar(d, sub, 28, zona_der - x0, negrita=False, tam_min=18)
-            d.text((x0 + 18 + ancho(d, etiqueta.get(c['tipo'], c['tipo']), fuente(24, True)), top + 52), "· " + sub if False else sub, font=fs, fill=APAGADO)
+            xs = x0 + 18 + ancho(d, etiqueta.get(c['tipo'], c['tipo']), fuente(24, True))
+            libre_sub = zona_der - xs - 10
+            fs = ajustar(d, sub, 28, libre_sub, negrita=False, tam_min=14)
+            while ancho(d, sub, fs) > libre_sub and len(sub) > 4:      # último recurso: recortar con puntos suspensivos
+                sub = sub[:-2].rstrip(" ·") + "…"
+            d.text((xs, top + 52), sub, font=fs, fill=APAGADO)
         # Win rate
         if c.get('wr_series') is not None:
             tx = f"{c['wr_series']:.0f}% win rate · {c['series'][0]}/{c['series'][1]} series"
