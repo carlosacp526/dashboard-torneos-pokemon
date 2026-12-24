@@ -1194,7 +1194,29 @@ MONOTYPE1_POSICIONES = {
 
 
         ,
-
+99: {
+              "SINGLES": {
+                "ZapeohDev":   "Campeón",
+                "mathixd1": "Subcampeón",
+                "GatitaGolosa123":     "Top4",
+                "Okari958":     "Top4",
+        
+                "Adpg":     "Top8",
+                "Chris FPS":     "Top8",
+                "Porygon Z":     "Top8",
+                "SasoriVzla7":     "Top8",
+        
+        
+                "D'AllFather":     "Top16",
+                "Draco axel":     "Top16",
+                "Fur4nko":     "Top16",
+                "Chonarthas":     "Top16",
+                "Monstruonio":     "Top16",
+                "LobilloS":     "Top16",
+                "Saga":     "Top16",
+                "skll02":     "Top16",
+        
+                }} 
 
 
         }
