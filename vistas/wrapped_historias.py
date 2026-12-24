@@ -433,6 +433,36 @@ def lamina_logros(res):
     return img
 
 
+def lamina_campeonatos(res):
+    """Solo se genera si el jugador ganó al menos un campeonato (liga, torneo o ascenso) en el periodo."""
+    oro = (234, 190, 63)
+    img = lienzo(oro)
+    d = ImageDraw.Draw(img)
+    lista = res.get('campeonatos_lista') or []
+    centrado(d, 210, "CAMPEÓN", fuente(72, True), TEXTO)
+    centrado(d, 310, f"{_periodo(res)}", fuente(36), APAGADO)
+    centrado(d, 360, str(len(lista)), fuente(260, True), oro)
+    centrado(d, 650, "CAMPEONATO" if len(lista) == 1 else "CAMPEONATOS", fuente(46, True), APAGADO)
+    colores = {'LIGA': (56, 189, 248), 'TORNEO': (244, 114, 182), 'ASCENSO': (74, 222, 128)}
+    etiqueta = {'LIGA': 'LIGA', 'TORNEO': 'TORNEO', 'ASCENSO': 'ASCENSO'}
+    y = 780
+    d.line([(140, y - 40), (W - 140, y - 40)], fill=LINEA, width=3)
+    tope = 8
+    visibles = lista[:tope]
+    alto = min(130, int((1700 - y) / max(1, len(visibles))))
+    for c in visibles:
+        col = colores.get(c['tipo'], oro)
+        d.rounded_rectangle([110, y, W - 110, y + alto - 18], radius=24, fill=_mezcla(FONDO, col, 0.12), outline=col, width=3)
+        d.text((150, y + (alto - 18) / 2 - 22), limpio(c['nombre']), font=fuente(46, True), fill=TEXTO)
+        f = fuente(28, True)
+        txt = etiqueta.get(c['tipo'], c['tipo'])
+        d.text((W - 150 - ancho(d, txt, f), y + (alto - 18) / 2 - 16), txt, font=f, fill=col)
+        y += alto
+    if len(lista) > tope:
+        centrado(d, y + 4, f"y {len(lista) - tope} más", fuente(34), APAGADO)
+    return img
+
+
 def lamina_cierre(res):
     img = lienzo()
     d = ImageDraw.Draw(img)
@@ -449,8 +479,8 @@ def lamina_cierre(res):
         y = parrafo(d, y, res.get('arquetipo_desc', ''), fuente(30), APAGADO, 820) + 10
     celdas = [("VICTORIAS", str(res['victorias'])), ("WIN RATE", f"{res['winrate']:.1f}%"),
               ("PARTIDAS", str(res['partidas'])), ("MEJOR RACHA", str(res.get('racha', '—')))]
-    if res.get('elo_delta') is not None:
-        celdas.append(("ELO DEL AÑO" if res.get('anio') else "ELO", _signo(res['elo_delta'])))
+    if res.get('elo_fin') is not None:
+        celdas.append(("ELO FINAL", f"{res['elo_fin']:.0f}"))
     if res.get('torneos') is not None:
         celdas.append(("TORNEOS", str(res['torneos'])))
     if res.get('logros_total') is not None:
@@ -490,6 +520,8 @@ def generar_laminas(res):
         plan.append(("07_elo", lamina_elo, (56, 189, 248)))
     if res.get('logros_total'):
         plan.append(("08_logros", lamina_logros, (234, 190, 63)))
+    if res.get('campeonatos_lista'):
+        plan.append(("08b_campeonatos", lamina_campeonatos, (234, 190, 63)))
     plan.append(("09_cierre", lamina_cierre, VIOLETA))
     out = []
     for i, (nombre, fn, acento) in enumerate(plan):

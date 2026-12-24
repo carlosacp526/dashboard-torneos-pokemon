@@ -124,6 +124,61 @@ def _elo_del_periodo(df_raw, jugador, anio):
     return out
 
 
+# ── Campeonatos (torneo, liga, ascenso) ────────────────────────────────────────────────────────────
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _todos_campeonatos(_df_raw, clave):
+    """Lista de campeonatos ganados por cualquiera: {'jugador' (minúsculas), 'tipo', 'nombre', 'fecha'}.
+    Torneo y Liga salen de los mismos campeones que usan los logros; Ascenso = ganador de la Final (serie)."""
+    from utils import build_base_liga, build_base_torneo, normalize_columns, ensure_fields
+    from vistas.logros_analisis import _precalcular_campeones
+    df = ensure_fields(normalize_columns(_df_raw.copy()))
+    df['date'] = pd.to_datetime(df['date'], errors='coerce')
+    out = []
+    base2, _ = build_base_liga(_df_raw)
+    base_t, _ = build_base_torneo(_df_raw)
+    camp_liga, camp_torneo = _precalcular_campeones(_df_raw, base2, base_t)
+    t = df[df['league'] == 'TORNEO']
+    fecha_t = t.groupby('N_Torneo')['date'].max().to_dict()
+    for jug, lst in camp_torneo.items():
+        for it in lst:
+            n = int(it['Torneo'])
+            out.append({'jugador': jug, 'tipo': 'TORNEO', 'nombre': f'Torneo {n}', 'fecha': fecha_t.get(n)})
+    l = df[df['league'] == 'LIGA']
+    fecha_l = l.groupby('Llave_cat')['date'].max().to_dict() if 'Llave_cat' in l.columns else {}
+    for jug, lst in camp_liga.items():
+        for it in lst:
+            lt = str(it['Liga'])
+            out.append({'jugador': jug, 'tipo': 'LIGA', 'nombre': lt, 'fecha': fecha_l.get(lt)})
+    a = df[df['league'] == 'ASCENSO']
+    for n, g in a.groupby('N_Torneo'):
+        if (g['Walkover'] == -1).any():
+            continue                                   # todavía en juego
+        fin = g[g['round'].astype(str).str.strip().str.lower() == 'final']
+        fin = fin[fin['winner'].notna()]
+        if fin.empty:
+            continue
+        gan = fin['winner'].astype(str).str.strip().value_counts()
+        if len(gan) == 0 or (len(gan) > 1 and gan.iloc[0] == gan.iloc[1]):
+            continue
+        out.append({'jugador': gan.index[0].lower(), 'tipo': 'ASCENSO', 'nombre': f'Ascenso {int(n)}',
+                    'fecha': g['date'].max()})
+    return out
+
+
+def _campeonatos(df_raw, jugador, anio, clave):
+    try:
+        q = _norm(jugador)
+        lst = [c for c in _todos_campeonatos(df_raw, clave) if c['jugador'] == q]
+        if anio:
+            lst = [c for c in lst if c['fecha'] is not None and not pd.isna(c['fecha']) and c['fecha'].year == int(anio)]
+        orden = {'LIGA': 0, 'TORNEO': 1, 'ASCENSO': 2}
+        lst.sort(key=lambda c: (orden[c['tipo']], str(c['fecha'])))
+        return {'campeonatos_lista': [{'tipo': c['tipo'], 'nombre': c['nombre']} for c in lst]}
+    except Exception:
+        return {}
+
+
 # ── Arquetipo, logros y Score ──────────────────────────────────────────────────────────────────────
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -342,6 +397,7 @@ def calcular_resumen(df_raw, df, jugador, anio, completo=True):
     if completo:
         res.update(_pokemon(df_raw, df, jugador, anio))
         res.update(_arquetipo(df_raw, jugador, anio, clave))
+        res.update(_campeonatos(df_raw, jugador, anio, clave))
         res.update(_logros(df_raw, jugador))
         res.update(_score(df_raw, jugador))
     return res
