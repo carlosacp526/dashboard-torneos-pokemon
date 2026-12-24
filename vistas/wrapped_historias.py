@@ -489,13 +489,15 @@ def lamina_campeonatos(res):
         zona_der = W - 140
         pk = c.get('pokemon')
         if pk:
-            spr = sprite(pk[0], 116)
+            spr = sprite(pk[0], 88)
             if spr is not None:
-                sx = W - 140 - 116 + (116 - spr.width) // 2
-                img.paste(spr, (sx, int(y + 14 + (116 - spr.height) // 2)), spr)
+                sx = int(W - 140 - 58 - spr.width / 2)
+                img.paste(spr, (sx, int(y + 40 + (88 - spr.height) // 2)), spr)
                 f_pk = fuente(20, True)
+                f_et = fuente(17, True)
+                d.text((W - 140 - 58 - ancho(d, 'MÁS USADO', f_et) / 2, y + 20), 'MÁS USADO', font=f_et, fill=col)
                 nm = limpio(pk[0])
-                d.text((W - 140 - 58 - ancho(d, nm, f_pk) / 2, y + 138), nm, font=f_pk, fill=APAGADO)
+                d.text((W - 140 - 58 - ancho(d, nm, f_pk) / 2, y + 134), nm, font=f_pk, fill=APAGADO)
                 zona_der = W - 140 - 116 - 20
         # Nombre del campeonato y tipo
         d.text((x0, top - 4), limpio(c['nombre']), font=fuente(46, True), fill=TEXTO)
