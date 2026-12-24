@@ -56,6 +56,13 @@ def fuente(tam, negrita=False):
         return ImageFont.load_default()
 
 
+def _arregla_texto(t):
+    try:
+        return t.encode('latin-1').decode('utf-8')      # texto del CSV con tildes mal codificadas (Ã±)
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return t
+
+
 def limpio(txt):
     """Sin emojis (la fuente no los dibuja)."""
     return re.sub(r"\s+", " ", _EMOJI.sub("", str(txt))).strip()
@@ -447,16 +454,26 @@ def lamina_campeonatos(res):
     etiqueta = {'LIGA': 'LIGA', 'TORNEO': 'TORNEO', 'ASCENSO': 'ASCENSO'}
     y = 780
     d.line([(140, y - 40), (W - 140, y - 40)], fill=LINEA, width=3)
-    tope = 8
+    tope = 6
     visibles = lista[:tope]
-    alto = min(130, int((1700 - y) / max(1, len(visibles))))
+    alto = min(170, int((1720 - y) / max(1, len(visibles))))
     for c in visibles:
         col = colores.get(c['tipo'], oro)
-        d.rounded_rectangle([110, y, W - 110, y + alto - 18], radius=24, fill=_mezcla(FONDO, col, 0.12), outline=col, width=3)
-        d.text((150, y + (alto - 18) / 2 - 22), limpio(c['nombre']), font=fuente(46, True), fill=TEXTO)
+        d.rounded_rectangle([100, y, W - 100, y + alto - 18], radius=24, fill=_mezcla(FONDO, col, 0.12), outline=col, width=3)
+        top = y + 20
+        d.text((140, top), limpio(c['nombre']), font=fuente(46, True), fill=TEXTO)
         f = fuente(28, True)
         txt = etiqueta.get(c['tipo'], c['tipo'])
-        d.text((W - 150 - ancho(d, txt, f), y + (alto - 18) / 2 - 16), txt, font=f, fill=col)
+        d.text((W - 140 - ancho(d, txt, f), top + 12), txt, font=f, fill=col)
+        sub = " · ".join(x for x in [limpio(_arregla_texto(c.get('evento') or '')), limpio(_arregla_texto(c.get('tier') or ''))]
+                         if x and x.lower() != limpio(c['nombre']).lower())
+        libre = W - 280
+        if c.get('wr') is not None:
+            wr = f"{c['wr']:.0f}% win rate"
+            fw = fuente(34, True)
+            d.text((W - 140 - ancho(d, wr, fw), top + 62), wr, font=fw, fill=TEXTO)
+            libre -= ancho(d, wr, fw) + 30
+        d.text((140, top + 66), sub, font=ajustar(d, sub, 30, libre, negrita=False, tam_min=20), fill=APAGADO)
         y += alto
     if len(lista) > tope:
         centrado(d, y + 4, f"y {len(lista) - tope} más", fuente(34), APAGADO)

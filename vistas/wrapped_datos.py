@@ -135,6 +135,17 @@ def _todos_campeonatos(_df_raw, clave):
     df = ensure_fields(normalize_columns(_df_raw.copy()))
     df['date'] = pd.to_datetime(df['date'], errors='coerce')
     out = []
+
+    def _detalle(sub, jug):
+        """Evento, tier y win rate del campeón dentro de ese campeonato (sin walkovers)."""
+        ev = sub['Aka_evento'].dropna().astype(str).str.strip() if 'Aka_evento' in sub.columns else pd.Series(dtype=str)
+        ti = sub['Tier'].dropna().astype(str).str.strip() if 'Tier' in sub.columns else pd.Series(dtype=str)
+        p = sub[(sub['Walkover'] == 0) & sub['winner'].notna()]
+        mios = p[(p['player1'].astype(str).str.strip().str.lower() == jug) | (p['player2'].astype(str).str.strip().str.lower() == jug)]
+        g = int((mios['winner'].astype(str).str.strip().str.lower() == jug).sum())
+        return {'evento': ev.iloc[0] if len(ev) else '', 'tier': ti.mode().iloc[0] if len(ti) else '',
+                'wr': (g / len(mios) * 100) if len(mios) else None, 'pj': len(mios), 'g': g}
+
     base2, _ = build_base_liga(_df_raw)
     base_t, _ = build_base_torneo(_df_raw)
     camp_liga, camp_torneo = _precalcular_campeones(_df_raw, base2, base_t)
@@ -143,13 +154,15 @@ def _todos_campeonatos(_df_raw, clave):
     for jug, lst in camp_torneo.items():
         for it in lst:
             n = int(it['Torneo'])
-            out.append({'jugador': jug, 'tipo': 'TORNEO', 'nombre': f'Torneo {n}', 'fecha': fecha_t.get(n)})
+            out.append({'jugador': jug, 'tipo': 'TORNEO', 'nombre': f'Torneo {n}', 'fecha': fecha_t.get(n),
+                        **_detalle(t[t['N_Torneo'] == n], jug)})
     l = df[df['league'] == 'LIGA']
     fecha_l = l.groupby('Llave_cat')['date'].max().to_dict() if 'Llave_cat' in l.columns else {}
     for jug, lst in camp_liga.items():
         for it in lst:
             lt = str(it['Liga'])
-            out.append({'jugador': jug, 'tipo': 'LIGA', 'nombre': lt, 'fecha': fecha_l.get(lt)})
+            out.append({'jugador': jug, 'tipo': 'LIGA', 'nombre': lt, 'fecha': fecha_l.get(lt),
+                        **_detalle(l[l['Llave_cat'] == lt], jug)})
     a = df[df['league'] == 'ASCENSO']
     for n, g in a.groupby('N_Torneo'):
         if (g['Walkover'] == -1).any():
@@ -162,7 +175,7 @@ def _todos_campeonatos(_df_raw, clave):
         if len(gan) == 0 or (len(gan) > 1 and gan.iloc[0] == gan.iloc[1]):
             continue
         out.append({'jugador': gan.index[0].lower(), 'tipo': 'ASCENSO', 'nombre': f'Ascenso {int(n)}',
-                    'fecha': g['date'].max()})
+                    'fecha': g['date'].max(), **_detalle(g, gan.index[0].lower())})
     return out
 
 
@@ -174,7 +187,7 @@ def _campeonatos(df_raw, jugador, anio, clave):
             lst = [c for c in lst if c['fecha'] is not None and not pd.isna(c['fecha']) and c['fecha'].year == int(anio)]
         orden = {'LIGA': 0, 'TORNEO': 1, 'ASCENSO': 2}
         lst.sort(key=lambda c: (orden[c['tipo']], str(c['fecha'])))
-        return {'campeonatos_lista': [{'tipo': c['tipo'], 'nombre': c['nombre']} for c in lst]}
+        return {'campeonatos_lista': [{k: c.get(k) for k in ('tipo', 'nombre', 'evento', 'tier', 'wr', 'pj', 'g')} for c in lst]}
     except Exception:
         return {}
 
