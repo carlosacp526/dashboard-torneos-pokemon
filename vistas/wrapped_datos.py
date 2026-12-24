@@ -155,13 +155,21 @@ def _todos_campeonatos(_df_raw, clave):
             llave = mios['round'].astype(str) + '|' + mios.apply(
                 lambda r: '|'.join(sorted([str(r['player1']).strip().lower(), str(r['player2']).strip().lower()])), axis=1)
             sg = sp = 0
+            marcadores = {}
             for _, gr in mios.groupby(llave):
                 mias = int((gr['winner'].astype(str).str.strip().str.lower() == jug).sum())
+                marcadores[(mias, len(gr) - mias)] = marcadores.get((mias, len(gr) - mias), 0) + 1
                 if mias * 2 == len(gr):
                     continue
                 sp += 1
                 sg += int(mias * 2 > len(gr))
             out['series'] = (sg, sp)
+            # Marcadores de las series (3-0, 2-1, 1-2, 0-3...), incluidos los que tienen 0 para que se vea la derrota total
+            base = [(3, 0), (2, 1), (1, 2), (0, 3)]
+            if max((a + b) for a, b in marcadores) >= 4:
+                base = [(3, 0), (3, 1), (3, 2), (2, 3), (1, 3), (0, 3)]
+            claves = sorted(set(base) | set(marcadores), key=lambda k: (-(k[0] - k[1]), -k[0]))
+            out['marcadores'] = [(a, b, marcadores.get((a, b), 0)) for a, b in claves]
             out['wr_series'] = (sg / sp * 100) if sp else None
         return out
 
@@ -206,7 +214,7 @@ def _campeonatos(df_raw, jugador, anio, clave):
             lst = [c for c in lst if c['fecha'] is not None and not pd.isna(c['fecha']) and c['fecha'].year == int(anio)]
         orden = {'LIGA': 0, 'TORNEO': 1, 'ASCENSO': 2}
         lst.sort(key=lambda c: (orden[c['tipo']], str(c['fecha'])))
-        return {'campeonatos_lista': [{k: c.get(k) for k in ('tipo', 'nombre', 'evento', 'tier', 'wr', 'pj', 'g', 'formatos', 'series', 'wr_series')} for c in lst]}
+        return {'campeonatos_lista': [{k: c.get(k) for k in ('tipo', 'nombre', 'evento', 'tier', 'wr', 'pj', 'g', 'formatos', 'series', 'wr_series', 'marcadores')} for c in lst]}
     except Exception:
         return {}
 

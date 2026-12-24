@@ -472,7 +472,7 @@ def lamina_campeonatos(res):
         return out
 
     def _alto(c):
-        return 150 + (34 * len(_lineas_formatos(c)) + 20 if c.get('formatos') else 0)
+        return 150 + (34 * (len(_lineas_formatos(c)) + 1) + 20 if c.get('formatos') else 0)
 
     disponible = 1730 - y
     visibles, usado = [], 0
@@ -505,6 +505,10 @@ def lamina_campeonatos(res):
                 fw = fuente(30, True)
                 d.text((140, top + 62), tx, font=ajustar(d, tx, 30, W - 280), fill=TEXTO)
             yy = top + 108
+            if c.get('marcadores'):
+                ms = "Series  " + "  ·  ".join(f"{a}-{b}: {n}" for a, b, n in c['marcadores'])
+                d.text((140, yy), ms, font=ajustar(d, ms, 28, W - 280, negrita=True, tam_min=20), fill=TEXTO)
+                yy += 38
             for ln in _lineas_formatos(c):
                 d.text((140, yy), ln, font=fmt_f, fill=APAGADO)
                 yy += 34
