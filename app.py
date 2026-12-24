@@ -236,6 +236,9 @@ def _boton_actualizar_datos():
 
 
 if os.environ.get("POKETUBI_ESCRITORIO") == "1":
+    # La app de escritorio corre en la PC del organizador: entra ya desbloqueada (sin pedir claves de organizador/WhatsApp).
+    if not st.session_state.get("_escritorio_desbloqueado"):
+        st.session_state.update({"wa_unlocked": True, "torneos_admin": True, "votaciones_admin": True, "_escritorio_desbloqueado": True})
     _boton_actualizar_datos()
 
 pg.run()
