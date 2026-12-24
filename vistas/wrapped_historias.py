@@ -454,11 +454,40 @@ def lamina_campeonatos(res):
     etiqueta = {'LIGA': 'LIGA', 'TORNEO': 'TORNEO', 'ASCENSO': 'ASCENSO'}
     y = 780
     d.line([(140, y - 40), (W - 140, y - 40)], fill=LINEA, width=3)
-    tope = 6
-    visibles = lista[:tope]
-    alto = min(170, int((1720 - y) / max(1, len(visibles))))
+    fmt_f = fuente(26)
+
+    def _lineas_formatos(c):
+        """Formatos jugados en la liga con su win rate, repartidos en líneas que quepan en la tarjeta."""
+        trozos = [f"{limpio(_arregla_texto(k))} {g / n * 100:.0f}% ({g}/{n})" for k, g, n in (c.get('formatos') or [])]
+        out, linea = [], ""
+        for t in trozos:
+            prueba = (linea + "   ·   " + t) if linea else t
+            if linea and ancho(d, prueba, fmt_f) > W - 300:
+                out.append(linea)
+                linea = t
+            else:
+                linea = prueba
+        if linea:
+            out.append(linea)
+        return out
+
+    def _alto(c):
+        return 150 + (34 * len(_lineas_formatos(c)) + 20 if c.get('formatos') else 0)
+
+    disponible = 1730 - y
+    visibles, usado = [], 0
+    for c in lista:
+        if usado + _alto(c) > disponible and visibles:
+            break
+        visibles.append(c)
+        usado += _alto(c)
+    if usado < disponible and len(visibles) > 0 and all(not c.get('formatos') for c in visibles):
+        extra = min(170 - 150, (disponible - usado) // len(visibles))
+    else:
+        extra = 0
     for c in visibles:
         col = colores.get(c['tipo'], oro)
+        alto = _alto(c) + extra
         d.rounded_rectangle([100, y, W - 100, y + alto - 18], radius=24, fill=_mezcla(FONDO, col, 0.12), outline=col, width=3)
         top = y + 20
         d.text((140, top), limpio(c['nombre']), font=fuente(46, True), fill=TEXTO)
@@ -468,15 +497,27 @@ def lamina_campeonatos(res):
         sub = " · ".join(x for x in [limpio(_arregla_texto(c.get('evento') or '')), limpio(_arregla_texto(c.get('tier') or ''))]
                          if x and x.lower() != limpio(c['nombre']).lower())
         libre = W - 280
-        if c.get('wr') is not None:
-            wr = f"{c['wr']:.0f}% win rate"
-            fw = fuente(34, True)
-            d.text((W - 140 - ancho(d, wr, fw), top + 62), wr, font=fw, fill=TEXTO)
-            libre -= ancho(d, wr, fw) + 30
-        d.text((140, top + 66), sub, font=ajustar(d, sub, 30, libre, negrita=False, tam_min=20), fill=APAGADO)
+        if c.get('formatos'):
+            wr = c.get('wr_series')
+            if wr is not None:
+                sg, sp = c['series']
+                tx = f"{wr:.0f}% win rate general · {sg}/{sp} series"
+                fw = fuente(30, True)
+                d.text((140, top + 62), tx, font=ajustar(d, tx, 30, W - 280), fill=TEXTO)
+            yy = top + 108
+            for ln in _lineas_formatos(c):
+                d.text((140, yy), ln, font=fmt_f, fill=APAGADO)
+                yy += 34
+        else:
+            if c.get('wr') is not None:
+                wr = f"{c['wr']:.0f}% win rate"
+                fw = fuente(34, True)
+                d.text((W - 140 - ancho(d, wr, fw), top + 62), wr, font=fw, fill=TEXTO)
+                libre -= ancho(d, wr, fw) + 30
+            d.text((140, top + 66), sub, font=ajustar(d, sub, 30, libre, negrita=False, tam_min=20), fill=APAGADO)
         y += alto
-    if len(lista) > tope:
-        centrado(d, y + 4, f"y {len(lista) - tope} más", fuente(34), APAGADO)
+    if len(lista) > len(visibles):
+        centrado(d, y + 4, f"y {len(lista) - len(visibles)} más", fuente(34), APAGADO)
     return img
 
 

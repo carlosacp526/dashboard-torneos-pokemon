@@ -136,15 +136,34 @@ def _todos_campeonatos(_df_raw, clave):
     df['date'] = pd.to_datetime(df['date'], errors='coerce')
     out = []
 
-    def _detalle(sub, jug):
+    def _detalle(sub, jug, es_liga=False):
         """Evento, tier y win rate del campeón dentro de ese campeonato (sin walkovers)."""
         ev = sub['Aka_evento'].dropna().astype(str).str.strip() if 'Aka_evento' in sub.columns else pd.Series(dtype=str)
         ti = sub['Tier'].dropna().astype(str).str.strip() if 'Tier' in sub.columns else pd.Series(dtype=str)
         p = sub[(sub['Walkover'] == 0) & sub['winner'].notna()]
         mios = p[(p['player1'].astype(str).str.strip().str.lower() == jug) | (p['player2'].astype(str).str.strip().str.lower() == jug)]
         g = int((mios['winner'].astype(str).str.strip().str.lower() == jug).sum())
-        return {'evento': ev.iloc[0] if len(ev) else '', 'tier': ti.mode().iloc[0] if len(ti) else '',
-                'wr': (g / len(mios) * 100) if len(mios) else None, 'pj': len(mios), 'g': g}
+        out = {'evento': ev.iloc[0] if len(ev) else '', 'tier': ti.mode().iloc[0] if len(ti) else '',
+               'wr': (g / len(mios) * 100) if len(mios) else None, 'pj': len(mios), 'g': g}
+        if es_liga and len(mios):
+            # Formatos jugados con su win rate (por batalla)
+            fm = mios.assign(_g=(mios['winner'].astype(str).str.strip().str.lower() == jug))
+            fm = fm.groupby(fm['Formato_esp'].astype(str).str.strip())['_g'].agg(['sum', 'size']).sort_values('size', ascending=False)
+            out['formatos'] = [(k, int(v['sum']), int(v['size'])) for k, v in fm.iterrows()]
+            # Win rate general por serie (enfrentamiento de una jornada): la gana quien se lleva la mayoría de sus batallas
+            # (2 de 3, 3 de 5...). Se toma por jornada y pareja de jugadores.
+            llave = mios['round'].astype(str) + '|' + mios.apply(
+                lambda r: '|'.join(sorted([str(r['player1']).strip().lower(), str(r['player2']).strip().lower()])), axis=1)
+            sg = sp = 0
+            for _, gr in mios.groupby(llave):
+                mias = int((gr['winner'].astype(str).str.strip().str.lower() == jug).sum())
+                if mias * 2 == len(gr):
+                    continue
+                sp += 1
+                sg += int(mias * 2 > len(gr))
+            out['series'] = (sg, sp)
+            out['wr_series'] = (sg / sp * 100) if sp else None
+        return out
 
     base2, _ = build_base_liga(_df_raw)
     base_t, _ = build_base_torneo(_df_raw)
@@ -162,7 +181,7 @@ def _todos_campeonatos(_df_raw, clave):
         for it in lst:
             lt = str(it['Liga'])
             out.append({'jugador': jug, 'tipo': 'LIGA', 'nombre': lt, 'fecha': fecha_l.get(lt),
-                        **_detalle(l[l['Llave_cat'] == lt], jug)})
+                        **_detalle(l[l['Llave_cat'] == lt], jug, True)})
     a = df[df['league'] == 'ASCENSO']
     for n, g in a.groupby('N_Torneo'):
         if (g['Walkover'] == -1).any():
@@ -187,7 +206,7 @@ def _campeonatos(df_raw, jugador, anio, clave):
             lst = [c for c in lst if c['fecha'] is not None and not pd.isna(c['fecha']) and c['fecha'].year == int(anio)]
         orden = {'LIGA': 0, 'TORNEO': 1, 'ASCENSO': 2}
         lst.sort(key=lambda c: (orden[c['tipo']], str(c['fecha'])))
-        return {'campeonatos_lista': [{k: c.get(k) for k in ('tipo', 'nombre', 'evento', 'tier', 'wr', 'pj', 'g')} for c in lst]}
+        return {'campeonatos_lista': [{k: c.get(k) for k in ('tipo', 'nombre', 'evento', 'tier', 'wr', 'pj', 'g', 'formatos', 'series', 'wr_series')} for c in lst]}
     except Exception:
         return {}
 
