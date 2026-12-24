@@ -63,7 +63,7 @@ def generar_tarjeta_png(res):
     # Cifra principal
     _texto_centrado(d, 290 + OFF, str(res['victorias']), _fuente(190, True), TEXTO)
     _texto_centrado(d, 500 + OFF, "VICTORIAS", _fuente(32, True), APAGADO)
-    _texto_centrado(d, 548 + OFF, f"{res['derrotas']} derrotas  ·  {res['winrate']:.1f}% de efectividad",
+    _texto_centrado(d, 548 + OFF, f"{res['derrotas']} derrotas  ·  {res['winrate']:.1f}% win rate",
                     _fuente(30), APAGADO)
 
     # Cuadrícula de datos
@@ -204,7 +204,7 @@ def show():
         return
 
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Victorias", res['victorias'], f"{res['winrate']:.1f}% de efectividad", delta_color="off")
+    k1.metric("Victorias", res['victorias'], f"{res['winrate']:.1f}% win rate", delta_color="off")
     k2.metric("Partidas jugadas", res['partidas'], f"{res['derrotas']} derrotas", delta_color="off")
     k3.metric("Mejor racha ganadora", f"{res['racha']} seguidas" if 'racha' in res else "—")
     if 'rival' in res:

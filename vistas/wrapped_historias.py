@@ -240,7 +240,7 @@ def lamina_partidas(res):
     d.line([(140, 780), (W - 140, 780)], fill=LINEA, width=3)
     centrado(d, 830, "Y GANASTE", fuente(40, True), APAGADO)
     centrado(d, 890, str(res['victorias']), fuente(240, True), VIOLETA)
-    centrado(d, 1180, f"{res['derrotas']} derrotas  ·  {res['winrate']:.1f}% de efectividad", fuente(38), APAGADO)
+    centrado(d, 1180, f"{res['derrotas']} derrotas  ·  {res['winrate']:.1f}% win rate", fuente(38), APAGADO)
     y = 1290
     if res.get('top_victorias'):
         y = pastilla(d, W / 2, y, f"TOP {res['top_victorias']}% EN VICTORIAS", VIOLETA, 42) + 40
@@ -251,7 +251,7 @@ def lamina_partidas(res):
         dv = res['victorias'] - res['prev_victorias']
         dw = res['winrate'] - res['prev_winrate']
         col = VERDE if dv >= 0 else ROJO
-        centrado(d, y + 20, f"vs {res['prev_anio']}: {_signo(dv)} victorias · {_signo(dw, 1)} pts de efectividad",
+        centrado(d, y + 20, f"vs {res['prev_anio']}: {_signo(dv)} victorias · {_signo(dw, 1)} pts de win rate",
                  fuente(32, True), col)
     return img
 
@@ -447,7 +447,7 @@ def lamina_cierre(res):
     if res.get('arquetipo'):
         y = pastilla(d, W / 2, y, "Jugador " + limpio(res['arquetipo']), VIOLETA, 38) + 30
         y = parrafo(d, y, res.get('arquetipo_desc', ''), fuente(30), APAGADO, 820) + 10
-    celdas = [("VICTORIAS", str(res['victorias'])), ("EFECTIVIDAD", f"{res['winrate']:.1f}%"),
+    celdas = [("VICTORIAS", str(res['victorias'])), ("WIN RATE", f"{res['winrate']:.1f}%"),
               ("PARTIDAS", str(res['partidas'])), ("MEJOR RACHA", str(res.get('racha', '—')))]
     if res.get('elo_delta') is not None:
         celdas.append(("ELO DEL AÑO" if res.get('anio') else "ELO", _signo(res['elo_delta'])))
