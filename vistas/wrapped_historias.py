@@ -440,6 +440,18 @@ def lamina_logros(res):
     return img
 
 
+def _copa(d, cx, cy, h, col):
+    """Copa de campeón dibujada con formas (sin emojis ni fuentes especiales)."""
+    k = h
+    ancho_l = max(4, int(k * 0.07))
+    d.arc([cx - .52 * k, cy - .46 * k, cx - .16 * k, cy - .06 * k], 90, 270, fill=col, width=ancho_l)
+    d.arc([cx + .16 * k, cy - .46 * k, cx + .52 * k, cy - .06 * k], 270, 90, fill=col, width=ancho_l)
+    d.rectangle([cx - .34 * k, cy - .5 * k, cx + .34 * k, cy - .18 * k], fill=col)
+    d.pieslice([cx - .34 * k, cy - .5 * k, cx + .34 * k, cy + .16 * k], 0, 180, fill=col)
+    d.rectangle([cx - .06 * k, cy + .1 * k, cx + .06 * k, cy + .34 * k], fill=col)
+    d.rounded_rectangle([cx - .26 * k, cy + .32 * k, cx + .26 * k, cy + .48 * k], radius=int(k * .05), fill=col)
+
+
 def lamina_campeonatos(res):
     """Solo se genera si el jugador ganó al menos un campeonato (liga, torneo o ascenso) en el periodo."""
     oro = (234, 190, 63)
@@ -454,25 +466,10 @@ def lamina_campeonatos(res):
     etiqueta = {'LIGA': 'LIGA', 'TORNEO': 'TORNEO', 'ASCENSO': 'ASCENSO'}
     y = 780
     d.line([(140, y - 40), (W - 140, y - 40)], fill=LINEA, width=3)
-    fmt_f = fuente(26)
-
-    def _lineas_formatos(c):
-        """Formatos jugados en la liga con su win rate, repartidos en líneas que quepan en la tarjeta."""
-        trozos = [f"{limpio(_arregla_texto(k))} {g / n * 100:.0f}% ({g}/{n})" for k, g, n in (c.get('formatos') or [])]
-        out, linea = [], ""
-        for t in trozos:
-            prueba = (linea + "   ·   " + t) if linea else t
-            if linea and ancho(d, prueba, fmt_f) > W - 300:
-                out.append(linea)
-                linea = t
-            else:
-                linea = prueba
-        if linea:
-            out.append(linea)
-        return out
+    CAB = 190                                                # alto del encabezado de cada tarjeta (copa + nombre + Pokémon)
 
     def _alto(c):
-        return 150 + (34 * (len(_lineas_formatos(c)) + 1) + 20 if c.get('formatos') else 0)
+        return CAB
 
     disponible = 1730 - y
     visibles, usado = [], 0
@@ -481,44 +478,42 @@ def lamina_campeonatos(res):
             break
         visibles.append(c)
         usado += _alto(c)
-    if usado < disponible and len(visibles) > 0 and all(not c.get('formatos') for c in visibles):
-        extra = min(170 - 150, (disponible - usado) // len(visibles))
-    else:
-        extra = 0
     for c in visibles:
         col = colores.get(c['tipo'], oro)
-        alto = _alto(c) + extra
+        alto = _alto(c)
         d.rounded_rectangle([100, y, W - 100, y + alto - 18], radius=24, fill=_mezcla(FONDO, col, 0.12), outline=col, width=3)
-        top = y + 20
-        d.text((140, top), limpio(c['nombre']), font=fuente(46, True), fill=TEXTO)
-        f = fuente(28, True)
-        txt = etiqueta.get(c['tipo'], c['tipo'])
-        d.text((W - 140 - ancho(d, txt, f), top + 12), txt, font=f, fill=col)
+        top = y + 24
+        _copa(d, 175, y + CAB / 2 - 14, 92, oro)
+        x0 = 255
+        # Pokémon emblemático (derecha del encabezado)
+        zona_der = W - 140
+        pk = c.get('pokemon')
+        if pk:
+            spr = sprite(pk[0], 116)
+            if spr is not None:
+                sx = W - 140 - 116 + (116 - spr.width) // 2
+                img.paste(spr, (sx, int(y + 14 + (116 - spr.height) // 2)), spr)
+                f_pk = fuente(20, True)
+                nm = limpio(pk[0])
+                d.text((W - 140 - 58 - ancho(d, nm, f_pk) / 2, y + 138), nm, font=f_pk, fill=APAGADO)
+                zona_der = W - 140 - 116 - 20
+        # Nombre del campeonato y tipo
+        d.text((x0, top - 4), limpio(c['nombre']), font=fuente(46, True), fill=TEXTO)
+        d.text((x0, top + 54), etiqueta.get(c['tipo'], c['tipo']), font=fuente(24, True), fill=col)
         sub = " · ".join(x for x in [limpio(_arregla_texto(c.get('evento') or '')), limpio(_arregla_texto(c.get('tier') or ''))]
                          if x and x.lower() != limpio(c['nombre']).lower())
-        libre = W - 280
-        if c.get('formatos'):
-            wr = c.get('wr_series')
-            if wr is not None:
-                sg, sp = c['series']
-                tx = f"{wr:.0f}% win rate general · {sg}/{sp} series"
-                fw = fuente(30, True)
-                d.text((140, top + 62), tx, font=ajustar(d, tx, 30, W - 280), fill=TEXTO)
-            yy = top + 108
-            if c.get('marcadores'):
-                ms = "Series  " + "  ·  ".join(f"{a}-{b}: {n}" for a, b, n in c['marcadores'])
-                d.text((140, yy), ms, font=ajustar(d, ms, 28, W - 280, negrita=True, tam_min=20), fill=TEXTO)
-                yy += 38
-            for ln in _lineas_formatos(c):
-                d.text((140, yy), ln, font=fmt_f, fill=APAGADO)
-                yy += 34
+        if sub:
+            fs = ajustar(d, sub, 28, zona_der - x0, negrita=False, tam_min=18)
+            d.text((x0 + 18 + ancho(d, etiqueta.get(c['tipo'], c['tipo']), fuente(24, True)), top + 52), "· " + sub if False else sub, font=fs, fill=APAGADO)
+        # Win rate
+        if c.get('wr_series') is not None:
+            tx = f"{c['wr_series']:.0f}% win rate · {c['series'][0]}/{c['series'][1]} series"
+        elif c.get('wr') is not None:
+            tx = f"{c['wr']:.0f}% win rate"
         else:
-            if c.get('wr') is not None:
-                wr = f"{c['wr']:.0f}% win rate"
-                fw = fuente(34, True)
-                d.text((W - 140 - ancho(d, wr, fw), top + 62), wr, font=fw, fill=TEXTO)
-                libre -= ancho(d, wr, fw) + 30
-            d.text((140, top + 66), sub, font=ajustar(d, sub, 30, libre, negrita=False, tam_min=20), fill=APAGADO)
+            tx = ""
+        if tx:
+            d.text((x0, top + 98), tx, font=ajustar(d, tx, 34, zona_der - x0), fill=TEXTO)
         y += alto
     if len(lista) > len(visibles):
         centrado(d, y + 4, f"y {len(lista) - len(visibles)} más", fuente(34), APAGADO)

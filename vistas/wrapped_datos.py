@@ -145,31 +145,35 @@ def _todos_campeonatos(_df_raw, clave):
         g = int((mios['winner'].astype(str).str.strip().str.lower() == jug).sum())
         out = {'evento': ev.iloc[0] if len(ev) else '', 'tier': ti.mode().iloc[0] if len(ti) else '',
                'wr': (g / len(mios) * 100) if len(mios) else None, 'pj': len(mios), 'g': g}
-        if es_liga and len(mios):
-            # Formatos jugados con su win rate (por batalla)
-            fm = mios.assign(_g=(mios['winner'].astype(str).str.strip().str.lower() == jug))
-            fm = fm.groupby(fm['Formato_esp'].astype(str).str.strip())['_g'].agg(['sum', 'size']).sort_values('size', ascending=False)
-            out['formatos'] = [(k, int(v['sum']), int(v['size'])) for k, v in fm.iterrows()]
+        if es_liga and len(mios):  # win rate general por series
             # Win rate general por serie (enfrentamiento de una jornada): la gana quien se lleva la mayoría de sus batallas
             # (2 de 3, 3 de 5...). Se toma por jornada y pareja de jugadores.
             llave = mios['round'].astype(str) + '|' + mios.apply(
                 lambda r: '|'.join(sorted([str(r['player1']).strip().lower(), str(r['player2']).strip().lower()])), axis=1)
             sg = sp = 0
-            marcadores = {}
-            for _, gr in mios.groupby(llave):
+            series_l = []
+            for _, gr in mios.groupby(llave, sort=False):
+                # En el CSV una misma jornada/pareja puede traer varias series: se corta cuando el n° de batalla (Rep) reinicia
+                if 'Rep' in gr.columns:
+                    reps = pd.to_numeric(gr['Rep'], errors='coerce').tolist()
+                    trozo, prev = [], None
+                    for i, rp in enumerate(reps):
+                        if trozo and prev is not None and rp is not None and rp <= prev:
+                            series_l.append(gr.iloc[trozo])
+                            trozo = []
+                        trozo.append(i)
+                        prev = rp
+                    if trozo:
+                        series_l.append(gr.iloc[trozo])
+                else:
+                    series_l.append(gr)
+            for gr in series_l:
                 mias = int((gr['winner'].astype(str).str.strip().str.lower() == jug).sum())
-                marcadores[(mias, len(gr) - mias)] = marcadores.get((mias, len(gr) - mias), 0) + 1
                 if mias * 2 == len(gr):
                     continue
                 sp += 1
                 sg += int(mias * 2 > len(gr))
             out['series'] = (sg, sp)
-            # Marcadores de las series (3-0, 2-1, 1-2, 0-3...), incluidos los que tienen 0 para que se vea la derrota total
-            base = [(3, 0), (2, 1), (1, 2), (0, 3)]
-            if max((a + b) for a, b in marcadores) >= 4:
-                base = [(3, 0), (3, 1), (3, 2), (2, 3), (1, 3), (0, 3)]
-            claves = sorted(set(base) | set(marcadores), key=lambda k: (-(k[0] - k[1]), -k[0]))
-            out['marcadores'] = [(a, b, marcadores.get((a, b), 0)) for a, b in claves]
             out['wr_series'] = (sg / sp * 100) if sp else None
         return out
 
@@ -181,14 +185,14 @@ def _todos_campeonatos(_df_raw, clave):
     for jug, lst in camp_torneo.items():
         for it in lst:
             n = int(it['Torneo'])
-            out.append({'jugador': jug, 'tipo': 'TORNEO', 'nombre': f'Torneo {n}', 'fecha': fecha_t.get(n),
+            out.append({'jugador': jug, 'tipo': 'TORNEO', 'nombre': f'Torneo {n}', 'fecha': fecha_t.get(n), 'clave_ev': ('TORNEO', n),
                         **_detalle(t[t['N_Torneo'] == n], jug)})
     l = df[df['league'] == 'LIGA']
     fecha_l = l.groupby('Llave_cat')['date'].max().to_dict() if 'Llave_cat' in l.columns else {}
     for jug, lst in camp_liga.items():
         for it in lst:
             lt = str(it['Liga'])
-            out.append({'jugador': jug, 'tipo': 'LIGA', 'nombre': lt, 'fecha': fecha_l.get(lt),
+            out.append({'jugador': jug, 'tipo': 'LIGA', 'nombre': lt, 'fecha': fecha_l.get(lt), 'clave_ev': ('LIGA', lt),
                         **_detalle(l[l['Llave_cat'] == lt], jug, True)})
     a = df[df['league'] == 'ASCENSO']
     for n, g in a.groupby('N_Torneo'):
@@ -201,12 +205,31 @@ def _todos_campeonatos(_df_raw, clave):
         gan = fin['winner'].astype(str).str.strip().value_counts()
         if len(gan) == 0 or (len(gan) > 1 and gan.iloc[0] == gan.iloc[1]):
             continue
-        out.append({'jugador': gan.index[0].lower(), 'tipo': 'ASCENSO', 'nombre': f'Ascenso {int(n)}',
+        out.append({'jugador': gan.index[0].lower(), 'tipo': 'ASCENSO', 'nombre': f'Ascenso {int(n)}', 'clave_ev': ('ASCENSO', int(n)),
                     'fecha': g['date'].max(), **_detalle(g, gan.index[0].lower())})
     return out
 
 
-def _campeonatos(df_raw, jugador, anio, clave):
+def _pokemon_emblematico(df_raw, df, jugador, c):
+    """Pokémon que más usó el jugador en ese campeonato (según los replays ya descargados), o None."""
+    try:
+        tipo, k = c['clave_ev']
+        if tipo == 'LIGA':
+            sub = df[(df['league'] == 'LIGA') & (df['Llave_cat'] == k)]
+        else:
+            sub = df[(df['league'] == tipo) & (df['N_Torneo'] == k)]
+        r = replays.obtener_resumen_jugador(
+            jugador, sub, cache_df=_cache_replays(_mtime_cache()),
+            alias_map=_alias_showdown(df_raw, (len(df_raw), _mtime_cache())), permitir_fetch=False)
+        top = r.get('pokemon_top')
+        if top is not None and not top.empty:
+            return str(top.iloc[0]['Pokémon']), int(top.iloc[0]['Usos'])
+    except Exception:
+        pass
+    return None
+
+
+def _campeonatos(df_raw, jugador, anio, clave, df=None):
     try:
         q = _norm(jugador)
         lst = [c for c in _todos_campeonatos(df_raw, clave) if c['jugador'] == q]
@@ -214,7 +237,10 @@ def _campeonatos(df_raw, jugador, anio, clave):
             lst = [c for c in lst if c['fecha'] is not None and not pd.isna(c['fecha']) and c['fecha'].year == int(anio)]
         orden = {'LIGA': 0, 'TORNEO': 1, 'ASCENSO': 2}
         lst.sort(key=lambda c: (orden[c['tipo']], str(c['fecha'])))
-        return {'campeonatos_lista': [{k: c.get(k) for k in ('tipo', 'nombre', 'evento', 'tier', 'wr', 'pj', 'g', 'formatos', 'series', 'wr_series', 'marcadores')} for c in lst]}
+        if df is not None:
+            for c in lst:
+                c['pokemon'] = _pokemon_emblematico(df_raw, df, jugador, c)
+        return {'campeonatos_lista': [{k: c.get(k) for k in ('tipo', 'nombre', 'evento', 'tier', 'wr', 'pj', 'g', 'series', 'wr_series', 'pokemon')} for c in lst]}
     except Exception:
         return {}
 
@@ -437,7 +463,7 @@ def calcular_resumen(df_raw, df, jugador, anio, completo=True):
     if completo:
         res.update(_pokemon(df_raw, df, jugador, anio))
         res.update(_arquetipo(df_raw, jugador, anio, clave))
-        res.update(_campeonatos(df_raw, jugador, anio, clave))
+        res.update(_campeonatos(df_raw, jugador, anio, clave, df))
         res.update(_logros(df_raw, jugador))
         res.update(_score(df_raw, jugador))
     return res
