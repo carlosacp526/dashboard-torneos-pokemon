@@ -7,7 +7,10 @@ el resto de la app) y los Pokémon, de los replays ya guardados en el caché (no
 """
 import io
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import zipfile
 
 import pandas as pd
@@ -102,6 +105,63 @@ def generar_tarjeta_png(res):
     return buf.getvalue()
 
 
+def _ffmpeg_exe():
+    """ffmpeg del sistema o el que trae imageio-ffmpeg (en Streamlit Cloud no hay uno instalado)."""
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
+def generar_video_mp4(laminas, seg=3.4, transicion=0.6, fps=24, zoom=0.07):
+    """MP4 vertical 1080x1920 (H.264) con movimiento: cada lamina hace un zoom lento (efecto Ken Burns, con deriva alternada)
+    y el paso de una a otra es un empuje hacia arriba con aceleracion suave. laminas = [(nombre, png_bytes)]."""
+    W, H = 1080, 1920
+    imgs = [Image.open(io.BytesIO(png)).convert("RGB").resize((W, H)) for _, png in laminas]
+    n_hold = max(1, int(round((seg - transicion) * fps)))
+    n_tr = max(1, int(round(transicion * fps)))
+    suave = lambda t: t * t * (3 - 2 * t)  # noqa: E731
+
+    def cuadro(im, t, k):
+        z = 1 + zoom * suave(t)
+        w, h = W / z, H / z
+        x0 = (W - w) / 2 + (W - w) * 0.35 * (t - 0.5) * (1 if k % 2 == 0 else -1)
+        y0 = (H - h) / 2
+        return im.resize((W, H), Image.BILINEAR, box=(x0, y0, x0 + w, y0 + h))
+
+    with tempfile.TemporaryDirectory() as tmp:
+        salida = os.path.join(tmp, "wrapped.mp4")
+        cmd = [_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+               "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+               "-movflags", "+faststart", salida]
+        pr = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            for k, im in enumerate(imgs):
+                for f in range(n_hold):
+                    pr.stdin.write(cuadro(im, f / max(1, n_hold - 1), k).tobytes())
+                if k + 1 < len(imgs):
+                    sal, ent = cuadro(im, 1.0, k), cuadro(imgs[k + 1], 0.0, k + 1)
+                    for f in range(1, n_tr + 1):
+                        d = int(round(H * suave(f / (n_tr + 1))))
+                        lienzo = Image.new("RGB", (W, H))
+                        lienzo.paste(sal, (0, -d))
+                        lienzo.paste(ent, (0, H - d))
+                        pr.stdin.write(lienzo.tobytes())
+                else:
+                    for _ in range(int(fps * 0.6)):
+                        pr.stdin.write(cuadro(im, 1.0, k).tobytes())
+            pr.stdin.close()
+            err = pr.stderr.read().decode("utf-8", "replace")
+            pr.wait()
+        finally:
+            if pr.poll() is None:
+                pr.kill()
+        if pr.returncode != 0 or not os.path.exists(salida):
+            raise RuntimeError("ffmpeg falló: " + err[-300:])
+        with open(salida, "rb") as f:
+            return f.read()
+
 # ── Página ─────────────────────────────────────────────────────────────────────────────────────────
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -172,6 +232,20 @@ def show():
                            f"wrapped_{jugador}_{opcion}.zip".replace(" ", "_"), "application/zip", key="wrapped_zip")
         st.download_button("Descargar esta lámina (PNG)", laminas[i - 1][1],
                            f"{jugador}_{opcion}_{nombres[i - 1]}.png".replace(" ", "_"), "image/png", key="wrapped_png")
+        st.markdown("---")
+        clave_v = f"_wrapped_video_{jugador}_{opcion}_{len(df_raw)}"
+        if clave_v not in st.session_state:
+            if st.button("Generar video (MP4)", key="wrapped_gen_video"):
+                with st.spinner("Armando el video…"):
+                    try:
+                        st.session_state[clave_v] = generar_video_mp4(laminas)
+                    except Exception as e:  # noqa: BLE001
+                        st.error(f"No se pudo generar el video: {e}")
+                st.rerun() if clave_v in st.session_state else None
+            st.caption("Video vertical 1080×1920 con todas las láminas en movimiento (~30 s), listo para TikTok o Reels.")
+        else:
+            st.download_button("Descargar video (MP4)", st.session_state[clave_v],
+                               f"wrapped_{jugador}_{opcion}.mp4".replace(" ", "_"), "video/mp4", key="wrapped_dl_video")
         st.markdown("---")
         st.markdown("**Tarjeta resumen** (una sola imagen, formato 4:5)")
         tarjeta = generar_tarjeta_png(res)
