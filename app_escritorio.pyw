@@ -44,6 +44,7 @@ def main():
          "--server.port", str(puerto), "--server.address", "127.0.0.1",
          "--server.headless", "true", "--browser.gatherUsageStats", "false"],
         cwd=CARPETA,
+        env={**os.environ, "POKETUBI_ESCRITORIO": "1"},  # activa el botón "Actualizar datos" del menú lateral
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     try:

@@ -197,4 +197,45 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"] {
 
 motion.inject()   # capa global de movimiento (entradas escalonadas, hover, press); ver vistas/motion.py
 
+def _boton_actualizar_datos():
+    """Solo en la app de escritorio (POKETUBI_ESCRITORIO=1): trae lo nuevo de GitHub (git pull --ff-only) y borra los cachés para
+    ver los datos al instante, sin cerrar y volver a abrir la app."""
+    import subprocess
+    aqui = os.path.dirname(os.path.abspath(__file__))
+
+    def _git(*args):
+        return subprocess.run(["git", *args], cwd=aqui, capture_output=True, text=True, timeout=60, encoding="utf-8", errors="replace",
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+    with st.sidebar:
+        st.divider()
+        if st.button("🔄 Actualizar datos", key="btn_actualizar_datos", width="stretch",
+                     help="Trae lo último de GitHub y recarga los datos, sin cerrar la app."):
+            msg, codigo = "Datos recargados.", False
+            with st.spinner("Actualizando…"):
+                try:
+                    antes = _git("rev-parse", "HEAD").stdout.strip()
+                    r = _git("pull", "--ff-only")
+                    despues = _git("rev-parse", "HEAD").stdout.strip()
+                    if r.returncode != 0:
+                        msg = "No se pudo traer lo de GitHub (" + (r.stderr.strip().splitlines() or ["error"])[-1][:80] + "). Se recargaron los datos locales."
+                    elif antes != despues:
+                        cambios = _git("diff", "--name-only", antes, despues).stdout.split()
+                        codigo = any(c.endswith(".py") for c in cambios)
+                        msg = "Datos actualizados desde GitHub." + (" Hubo cambios de código: cierra y abre la app para verlos." if codigo else "")
+                    else:
+                        msg = "Ya estabas al día. Datos recargados."
+                except Exception as e:  # noqa: BLE001
+                    msg = f"No se pudo consultar GitHub ({type(e).__name__}). Se recargaron los datos locales."
+            st.cache_data.clear()
+            st.cache_resource.clear()
+            st.session_state["_msg_actualizar"] = msg
+            st.rerun()
+        if st.session_state.get("_msg_actualizar"):
+            st.toast(st.session_state.pop("_msg_actualizar"), icon="✅")
+
+
+if os.environ.get("POKETUBI_ESCRITORIO") == "1":
+    _boton_actualizar_datos()
+
 pg.run()
