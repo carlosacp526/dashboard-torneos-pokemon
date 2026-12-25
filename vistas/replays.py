@@ -287,7 +287,9 @@ def _extraer_detalle_replay(url: str, formato_esp: str = ""):
         return None
     log_lines = log_text.split("\n")
 
-    sin_tp = formato_esp.upper() in SIN_TEAMPREVIEW
+    # Sin team preview: formatos de la lista o logs sin lineas |poke| (ej. Gen 1/2 OU)
+    sin_tp = formato_esp.upper() in SIN_TEAMPREVIEW or not any(
+        l.startswith("|poke|") for l in log_lines)
 
     # ── Nombres de jugadores (para relacionar con la línea |win|) ──
     player_names = {}

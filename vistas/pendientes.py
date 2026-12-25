@@ -97,6 +97,7 @@ def diff_horas(pais_participante: str, pais_rival: str) -> str:
 
 SALUDOS_ESPECIALES = {
     date(2026, 12, 24): "🎄✨ *¡Feliz Navidad y próspero Año Nuevo!* 🎅🎁🎆🥂",
+    date(2026, 12, 25): "🎄✨ *¡Feliz Navidad y próspero Año Nuevo!* 🎅🎁🎆🥂",
 }
 
 
