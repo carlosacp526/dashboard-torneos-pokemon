@@ -1,5 +1,5 @@
-"""Campeones de eventos: quién ganó cuántos campeonatos (torneos numerados, ligas y ascensos), agrupados por
-cantidad de títulos y mostrados con su Pokémon más emblemático. Filtros por tipo de evento y por año.
+"""Pokémon campeones: qué Pokémon acumulan más campeonatos de torneos numerados (el Pokémon más usado de cada
+campeón), agrupados por cantidad. Filtros por Mundial (Generaciones / Orígenes / Monotype I) y por año.
 
 Solo cuentan los campeonatos de los que tenemos replays (de ahí sale el Pokémon). Reutiliza los campeones y el
 Pokémon por título de wrapped_datos (mismas fuentes que los logros y el Wrapped)."""
@@ -16,26 +16,33 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import load_data, normalize_columns, ensure_fields
 from vistas import wrapped_datos, replays
 
-TIPOS = {"Torneos": "TORNEO", "Ligas": "LIGA", "Ascensos": "ASCENSO"}
+MUNDIALES = {"Generaciones": "Generaciones", "Orígenes": "Origenes", "Monotype I": "Monotype_I"}
 
 
 @st.cache_data(ttl=3600, show_spinner="Reuniendo campeonatos y sus Pokémon…")
 def titulos_con_pokemon(_df_raw, clave):
-    """Lista de campeonatos con replays: {jugador (nombre real), tipo, nombre, fecha, pokemon, usos}."""
+    """Torneos numerados con replays: {jugador, nombre, anio, mundial, pokemon, usos} (Pokémon más usado del campeón)."""
     df = ensure_fields(normalize_columns(_df_raw.copy()))
     df['date'] = pd.to_datetime(df['date'], errors='coerce')
     reales = {}
     for col in ('player1', 'player2', 'winner'):
         for n in df[col].dropna().astype(str).str.strip().unique():
             reales.setdefault(n.lower(), n)
+    mund = {}
+    if 'aka_mundial' in df.columns:
+        t = df[df['league'] == 'TORNEO']
+        mund = {int(k): (v.mode().iloc[0] if len(v.mode()) else '') for k, v in t.groupby('N_Torneo')['aka_mundial']}
     out = []
     for c in wrapped_datos._todos_campeonatos(_df_raw, clave):
+        if c['tipo'] != 'TORNEO':
+            continue
         p = wrapped_datos._pokemon_emblematico(_df_raw, df, c['jugador'], c)
         if not p:
             continue
         f = c.get('fecha')
-        out.append({'jugador': reales.get(c['jugador'], c['jugador']), 'tipo': c['tipo'], 'nombre': c['nombre'],
+        out.append({'jugador': reales.get(c['jugador'], c['jugador']), 'nombre': c['nombre'],
                     'anio': int(f.year) if f is not None and not pd.isna(f) else None,
+                    'mundial': mund.get(int(c['clave_ev'][1]), ''),
                     'pokemon': p[0], 'usos': p[1]})
     return out
 
@@ -74,18 +81,20 @@ CSS = """<style>
 </style>"""
 
 
-def _tarjeta(jug, pokemon, titulos):
+def _tarjeta(pokemon, titulos):
     src = _sprite(pokemon)
     img = f'<img src="{src}" alt="{html.escape(pokemon)}">' if src else '<span style="font-size:2.4rem">🏆</span>'
-    tip = html.escape(" · ".join(titulos))
+    tip = html.escape(" · ".join(f"{j} ({n})" for j, n in titulos))
+    quien = sorted({j for j, _ in titulos}, key=str.lower)
+    txt = ", ".join(quien[:2]) + (f" +{len(quien) - 2}" if len(quien) > 2 else "")
     return (f'<div class="ce-card" title="{tip}"><div class="ce-img">{img}</div>'
-            f'<div class="ce-nom">{html.escape(jug)}</div><div class="ce-pk">{html.escape(pokemon.replace('-*', ''))}</div></div>')
+            f'<div class="ce-nom">{html.escape(pokemon.replace("-*", ""))}</div><div class="ce-pk">{html.escape(txt)}</div></div>')
 
 
 def show():
-    st.title("Campeones de eventos")
-    st.caption("Todos los campeonatos con replays guardados (torneos numerados, ligas y ascensos), con el Pokémon "
-               "más usado de cada campeón. Pasa el mouse por una tarjeta para ver sus títulos.")
+    st.title("Pokémon campeones")
+    st.caption("Qué Pokémon acumulan más campeonatos de torneos numerados: cada campeón cuenta con su Pokémon más usado "
+               "en ese torneo (solo torneos con replays guardados). Pasa el mouse por una tarjeta para ver quién y qué torneo.")
     df_raw = load_data()
     todos = titulos_con_pokemon(df_raw, (len(df_raw), wrapped_datos._mtime_cache()))
     if not todos:
@@ -94,25 +103,22 @@ def show():
 
     anios = sorted({t['anio'] for t in todos if t['anio']}, reverse=True)
     c1, c2 = st.columns([3, 2])
-    tipos = c1.multiselect("Tipo de evento", list(TIPOS), default=list(TIPOS))
+    mundial = c1.multiselect("Mundial", list(MUNDIALES), default=list(MUNDIALES),
+                             help="Generaciones, Orígenes o Monotype I")
     anio = c2.selectbox("Año", ["Todos"] + anios)
 
-    sel = {TIPOS[t] for t in tipos}
-    filt = [t for t in todos if t['tipo'] in sel and (anio == "Todos" or t['anio'] == anio)]
+    sel = {MUNDIALES[m] for m in mundial}
+    filt = [t for t in todos if t['mundial'] in sel and (anio == "Todos" or t['anio'] == anio)]
 
-    por_jug = defaultdict(list)
+    por_pk = defaultdict(list)
     for t in filt:
-        por_jug[t['jugador']].append(t)
+        por_pk[t['pokemon']].append((t['jugador'], t['nombre']))
     grupos = defaultdict(list)
-    for jug, lst in por_jug.items():
-        uso = defaultdict(int)
-        for t in lst:
-            uso[t['pokemon']] += t['usos']
-        pk = max(uso, key=uso.get)
-        grupos[len(lst)].append((jug, pk, [f"{t['nombre']}" for t in lst]))
+    for pk, lst in por_pk.items():
+        grupos[len(lst)].append((pk, lst))
 
     periodo = str(anio) if anio != "Todos" else (f"{min(anios)}–{max(anios)}" if anios else "")
-    cab = (f'<div class="ce-head"><div class="ce-titulo">Campeones de eventos</div>'
+    cab = (f'<div class="ce-head"><div class="ce-titulo">Pokémon campeones</div>'
            f'<div class="ce-sub">Poketubi · {periodo}</div></div>')
     cuerpo = ""
     if not grupos:
@@ -121,8 +127,8 @@ def show():
         copas = "🏆" * min(n, 10) + (f" +{n - 10}" if n > 10 else "")
         etiqueta = "campeonato" if n == 1 else "campeonatos"
         cuerpo += f'<div class="ce-barra"><span class="ce-copas">{copas}</span><span class="ce-n">{n} {etiqueta}</span></div><div class="ce-fila">'
-        for jug, pk, tit in sorted(grupos[n], key=lambda x: x[0].lower()):
-            cuerpo += _tarjeta(jug, pk, tit)
+        for pk, tit in sorted(grupos[n], key=lambda x: x[0].lower()):
+            cuerpo += _tarjeta(pk, tit)
         cuerpo += '</div>'
     st.markdown(CSS + f'<div class="ce-wrap">{cab}{cuerpo}</div>', unsafe_allow_html=True)
-    st.caption(f"{len(filt)} campeonatos · {len(por_jug)} campeones. No incluye campeonatos sin replays guardados.")
+    st.caption(f"{len(filt)} torneos · {len(por_pk)} Pokémon distintos. No incluye torneos sin replays guardados.")
