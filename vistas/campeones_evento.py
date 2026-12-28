@@ -1,7 +1,7 @@
-"""Pokémon campeones: qué Pokémon acumulan más campeonatos de torneos numerados (el Pokémon más usado de cada
-campeón), agrupados por cantidad. Filtros por Mundial (Generaciones / Orígenes / Monotype I) y por año.
+"""Pokémon campeones: qué Pokémon acumulan más campeonatos de torneos numerados (cada Pokémon que el campeón sacó en la
+serie final suma 1), agrupados por cantidad. Filtros por Mundial (Generaciones / Orígenes / Monotype I) y por año.
 
-Solo cuentan los campeonatos de los que tenemos replays (de ahí sale el Pokémon). Reutiliza los campeones y el
+Solo cuentan los campeonatos de los que tenemos replays (de ahí salen los Pokémon). Reutiliza los campeones y el
 Pokémon por título de wrapped_datos (mismas fuentes que los logros y el Wrapped)."""
 import base64
 import html
@@ -21,7 +21,7 @@ MUNDIALES = {"Generaciones": "Generaciones", "Orígenes": "Origenes", "Monotype 
 
 @st.cache_data(ttl=3600, show_spinner="Reuniendo campeonatos y sus Pokémon…")
 def titulos_con_pokemon(_df_raw, clave):
-    """Torneos numerados con replays: {jugador, nombre, anio, mundial, pokemon, usos} (Pokémon más usado del campeón)."""
+    """Un registro por (torneo, Pokémon que el campeón sacó en la serie final) con replays: {jugador, nombre, anio, mundial, pokemon, usos}."""
     df = ensure_fields(normalize_columns(_df_raw.copy()))
     df['date'] = pd.to_datetime(df['date'], errors='coerce')
     reales = {}
@@ -33,17 +33,28 @@ def titulos_con_pokemon(_df_raw, clave):
         t = df[df['league'] == 'TORNEO']
         mund = {int(k): (v.mode().iloc[0] if len(v.mode()) else '') for k, v in t.groupby('N_Torneo')['aka_mundial']}
     out = []
+    cache = wrapped_datos._cache_replays(wrapped_datos._mtime_cache())
+    alias = wrapped_datos._alias_showdown(_df_raw, (len(_df_raw), wrapped_datos._mtime_cache()))
+    ronda = df['round'].astype(str).str.strip().str.lower()
     for c in wrapped_datos._todos_campeonatos(_df_raw, clave):
         if c['tipo'] != 'TORNEO':
             continue
-        p = wrapped_datos._pokemon_emblematico(_df_raw, df, c['jugador'], c)
-        if not p:
+        n = int(c['clave_ev'][1])
+        final = df[(df['league'] == 'TORNEO') & (df['N_Torneo'] == n) & (ronda == 'final') & (df['Walkover'] == 0)]
+        if final.empty:
+            continue
+        try:
+            r = replays.obtener_resumen_jugador(c['jugador'], final, cache_df=cache, alias_map=alias, permitir_fetch=False)
+        except Exception:
+            continue
+        top = r.get('pokemon_top')
+        if top is None or top.empty:
             continue
         f = c.get('fecha')
-        out.append({'jugador': reales.get(c['jugador'], c['jugador']), 'nombre': c['nombre'],
-                    'anio': int(f.year) if f is not None and not pd.isna(f) else None,
-                    'mundial': mund.get(int(c['clave_ev'][1]), ''),
-                    'pokemon': p[0], 'usos': p[1]})
+        for _, x in top.iterrows():          # cada Pokémon que sacó en la serie final suma 1 campeonato
+            out.append({'jugador': reales.get(c['jugador'], c['jugador']), 'nombre': c['nombre'],
+                        'anio': int(f.year) if f is not None and not pd.isna(f) else None,
+                        'mundial': mund.get(n, ''), 'pokemon': str(x['Pokémon']), 'usos': int(x['Usos'])})
     return out
 
 
@@ -93,8 +104,8 @@ def _tarjeta(pokemon, titulos):
 
 def show():
     st.title("Pokémon campeones")
-    st.caption("Qué Pokémon acumulan más campeonatos de torneos numerados: cada campeón cuenta con su Pokémon más usado "
-               "en ese torneo (solo torneos con replays guardados). Pasa el mouse por una tarjeta para ver quién y qué torneo.")
+    st.caption("Qué Pokémon acumulan más campeonatos de torneos numerados: cada Pokémon que el campeón sacó en la serie "
+               "final suma un campeonato (solo finales con replays guardados). Pasa el mouse por una tarjeta para ver quién y qué torneo.")
     df_raw = load_data()
     todos = titulos_con_pokemon(df_raw, (len(df_raw), wrapped_datos._mtime_cache()))
     if not todos:
@@ -131,4 +142,4 @@ def show():
             cuerpo += _tarjeta(pk, tit)
         cuerpo += '</div>'
     st.markdown(CSS + f'<div class="ce-wrap">{cab}{cuerpo}</div>', unsafe_allow_html=True)
-    st.caption(f"{len(filt)} torneos · {len(por_pk)} Pokémon distintos. No incluye torneos sin replays guardados.")
+    st.caption(f"{len({t['nombre'] for t in filt})} torneos · {len(por_pk)} Pokémon distintos. No incluye torneos sin replays guardados.")

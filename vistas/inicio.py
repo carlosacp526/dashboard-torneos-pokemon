@@ -58,7 +58,7 @@ GRUPOS = [
             ("wrapped", "🎁", "Wrapped",
              ["🎁 Tu año como historias para compartir", "📊 Victorias, racha, rivales y Pokémon", "⚡ Elo, logros y percentiles"]),
             ("campeones_evento", "🏆", "Pokémon campeones",
-             ["🏆 Qué Pokémon ganaron más torneos", "🐲 Por Pokémon más usado del campeón", "🎛️ Filtro por Mundial y año"]),
+             ["🏆 Qué Pokémon ganaron más torneos", "🐲 Los Pokémon de la final del campeón", "🎛️ Filtro por Mundial y año"]),
             ("votaciones", "🗳️", "Votaciones",
              ["🗳️ Mejor Jugador, Torneo y Formato del año", "🏆 Nominados según los datos", "📊 Resultado al cerrar"]),
             ("tcg", "🃏", "Carta TCG",
