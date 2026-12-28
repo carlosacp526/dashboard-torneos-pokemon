@@ -51,6 +51,8 @@ def nicks_por_replay(cache):
 
 def _filas_con_replay(df):
     j = df[df["Match_replays"].astype(str).str.strip().str.startswith("https://")].copy()
+    if "Walkover" in j.columns:     # pendientes (-1): aún no se ordenó ganador/perdedor -> no se analizan nicks
+        j = j[pd.to_numeric(j["Walkover"], errors="coerce") != -1]
     j["Match_replays"] = j["Match_replays"].astype(str).str.strip()
     for c in ("player1", "player2"):
         j[c] = j[c].astype(str).str.strip()
