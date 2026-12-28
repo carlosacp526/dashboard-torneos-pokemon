@@ -34,6 +34,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--aka", default="PGST1")
     ap.add_argument("--out", default=os.path.join(AQUI, "..", "PRESENTACION_PGS_T1"))
+    ap.add_argument("--jugadores", default="", help="lista separada por comas (en vez de --aka)")
     a = ap.parse_args()
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
@@ -47,7 +48,21 @@ def main():
                                & (df_raw["Walkover"] >= 0)]["N_Torneo"].unique()
     en_curso = set(df_raw.loc[df_raw["Walkover"] == -1, "Llave_cat"].dropna().unique()) if "Llave_cat" in df_raw.columns else set()
 
-    jugadores = jugadores_de(df_raw, a.aka)
+    if a.jugadores:
+        todos = sorted((set(df_raw["player1"].dropna()) | set(df_raw["player2"].dropna())) - {"Pendiente"})
+        jugadores = []
+        for n in [x.strip() for x in a.jugadores.split(",") if x.strip()]:
+            ex = [t for t in todos if t.lower() == n.lower()]
+            ap_ = ex or [t for t in todos if n.lower() in t.lower()]
+            if len(ap_) >= 1:
+                if ap_[0] not in jugadores:
+                    jugadores.append(ap_[0])
+                if len(ap_) > 1 and not ex:
+                    print(f"  ojo: '{n}' coincide con {ap_}, uso {ap_[0]}")
+            else:
+                print(f"  SIN DATOS: '{n}' (se omite)")
+    else:
+        jugadores = jugadores_de(df_raw, a.aka)
     print(f"{len(jugadores)} jugadores en {a.aka}: {', '.join(jugadores)}")
 
     import fitz
