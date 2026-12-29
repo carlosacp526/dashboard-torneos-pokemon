@@ -347,7 +347,9 @@ def show():
         st.warning("Ningún jugador cumple esos filtros.")
         return
 
-    _leyenda([k for k in ["ASC", "PJS", "PES", "PSS", "PMS", "PBS", "PCS", "PGS", "PLS"] if k in set(tx["de"]) | set(tx["a"])])
+    pend = _entrantes_pendientes(df_raw, tr)
+    _en_uso = set(tx["de"]) | set(tx["a"]) | (set(pend["de"]) | set(pend["a"]) if not pend.empty else set())
+    _leyenda([k for k in ["ASC", "PJS", "PES", "PSS", "PMS", "PBS", "PCS", "PGS", "PLS"] if k in _en_uso])
     t_asc, t_desc = st.tabs(["⬆️ Rutas de ascenso", "⬇️ Rutas de descenso"])
 
     with t_asc:
@@ -357,7 +359,6 @@ def show():
         k2.metric("Jugadores que ascendieron", sube["jugador"].nunique())
         st.subheader("1 · Cómo entraron")
         st.caption("En qué liga empezó cada jugador y si llegó jugando un torneo de Ascenso o por invitación (directo a la liga).")
-        pend = _entrantes_pendientes(df_raw, tr)
         tx_ent = tx
         if not pend.empty:
             if f_ini:
