@@ -284,6 +284,36 @@ def _tabla(d):
     return v[["jugador", "De", "A", "Cuándo"]].rename(columns={"jugador": "Jugador"})
 
 
+def _entrantes_pendientes(df_raw, tr):
+    """Jugadores cuya PRIMERA liga todavía no tiene batallas jugadas (solo pendientes, p. ej. PBS T1 o PCS T1): no están en las
+    temporadas calculadas, pero ya entraron. Devuelve filas como las de `_transiciones` (sentido 'entra') solo para la sección
+    'Cómo entraron'. Entran por Ascenso si ya tienen tramo de Ascenso; si no, por invitación."""
+    d = ensure_fields(normalize_columns(df_raw.copy()))
+    d = d[(d["league"] == "LIGA") & (pd.to_numeric(d["Walkover"], errors="coerce") < 0)]
+    if d.empty or "Llave_cat" not in d.columns:
+        return pd.DataFrame()
+    d = d.copy()
+    d["_f"] = pd.to_datetime(d["Fecha_max"], errors="coerce") if "Fecha_max" in d.columns else pd.NaT
+    ya_en_liga = {j for j, t in tr.items() if any(x["liga"] != "ASC" for x in t)}
+    filas = {}
+    for _, r in d.iterrows():
+        lt = str(r["Llave_cat"])
+        liga = lt[:3]
+        if liga not in NIVEL or not lt[3:].startswith("T"):
+            continue
+        for j in (r["player1"], r["player2"]):
+            if pd.isna(j) or str(j).strip().lower() == "pendiente" or j in ya_en_liga:
+                continue
+            k = (r["_f"] if pd.notna(r["_f"]) else pd.Timestamp.max, lt)
+            if j not in filas or k < filas[j][0]:
+                filas[j] = (k, lt, liga, r["_f"])
+    out = []
+    for j, (_, lt, liga, f) in filas.items():
+        via = "ASC" if any(x["liga"] == "ASC" for x in tr.get(j, [])) else "DIR"
+        out.append({"jugador": j, "de": via, "a": liga, "sentido": "entra", "cuando": lt, "fecha": f})
+    return pd.DataFrame(out)
+
+
 # ── página ──────────────────────────────────────────────────────────────────
 
 def show():
@@ -327,7 +357,20 @@ def show():
         k2.metric("Jugadores que ascendieron", sube["jugador"].nunique())
         st.subheader("1 · Cómo entraron")
         st.caption("En qué liga empezó cada jugador y si llegó jugando un torneo de Ascenso o por invitación (directo a la liga).")
-        fe = _entradas(tx)
+        pend = _entrantes_pendientes(df_raw, tr)
+        tx_ent = tx
+        if not pend.empty:
+            if f_ini:
+                pend = pend[pend["a"].isin(f_ini)]
+            if f_asc != "Todos":
+                pend = pend[pend["de"] == ("ASC" if f_asc == "Por torneo de Ascenso" else "DIR")]
+            if f_busca.strip():
+                pend = pend[pend["jugador"].str.contains(f_busca.strip(), case=False, regex=False)]
+            tx_ent = pd.concat([tx, pend], ignore_index=True)
+        if not pend.empty:
+            st.caption("Incluye a los jugadores de ligas con batallas pendientes que todavía no se juegan "
+                       f"({', '.join(sorted(pend['cuando'].map(lambda k: k[:3] + ' ' + k[3:]).unique()))}).")
+        fe = _entradas(tx_ent)
         if fe is not None:
             st.plotly_chart(fe, width="stretch")
         st.subheader("2 · Cómo subieron después")
