@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-import os, sys, base64
+import os, sys, base64, re
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils import (load_data, normalize_columns, ensure_fields, compute_player_score, compute_player_stats,
                     obtener_logo_liga, build_base_liga, build_base_torneo)
@@ -108,8 +108,14 @@ _MUNDIAL_NOMBRES = {"Origenes": "Orígenes", "Generaciones": "Generaciones", "Mo
 _MUNDIAL_COLORES = {"Orígenes": "#E67E22", "Generaciones": "#3498DB", "Monotype I": "#9B59B6"}
 
 
-def _mundiales_timeline(df_torneo):
-    """Torneos numerados agrupados por Mundial (columna aka_mundial) sobre una línea de tiempo."""
+def _liga_nombre(k):
+    """'PMST6' -> 'PMS T6' (como se nombran las ligas)."""
+    m = re.match(r'^([A-Z]+?)T(\d+)$', str(k))
+    return f"{m.group(1)} T{m.group(2)}" if m else str(k)
+
+
+def _mundiales_timeline(df_torneo, df_liga=None):
+    """Torneos numerados (puntos) y ligas (barras) agrupados por Mundial (columna aka_mundial) sobre una línea de tiempo."""
     if df_torneo.empty or 'aka_mundial' not in df_torneo.columns or 'date' not in df_torneo.columns:
         st.info("No hay datos de Mundial para mostrar.")
         return
@@ -125,40 +131,89 @@ def _mundiales_timeline(df_torneo):
         return
     g['Mundial'] = g['Mundial'].map(_MUNDIAL_NOMBRES)
     g['N_Torneo'] = g['N_Torneo'].astype(int)
+
+    # Ligas: mes de la primera a la última jornada (jugada o programada: Fecha_max cubre las que aún no terminan)
+    lg = pd.DataFrame(columns=['Liga', 'Mundial', 'Inicio', 'Fin'])
+    if df_liga is not None and not df_liga.empty and 'Llave_cat' in df_liga.columns and 'aka_mundial' in df_liga.columns:
+        l = df_liga.dropna(subset=['Llave_cat']).copy()
+        fechas = [pd.to_datetime(l['date'], errors='coerce')]
+        if 'Fecha_max' in l.columns:
+            fechas.append(pd.to_datetime(l['Fecha_max'], errors='coerce'))
+        l['_f'] = fechas[0]
+        l['_f2'] = fechas[1] if len(fechas) > 1 else pd.NaT
+        lg = l.groupby('Llave_cat').agg(
+            Mundial=('aka_mundial', lambda x: x.dropna().mode().iloc[0] if x.notna().any() else ''),
+            Inicio=('_f', 'min'), Fin=('_f', 'max'), Ini2=('_f2', 'min'), Fin2=('_f2', 'max')).reset_index()
+        lg['Inicio'] = lg[['Inicio', 'Ini2']].min(axis=1)
+        lg['Fin'] = lg[['Fin', 'Fin2']].max(axis=1)
+        lg = lg[lg['Mundial'].isin(_MUNDIAL_NOMBRES) & lg['Inicio'].notna()].copy()
+        lg['Mundial'] = lg['Mundial'].map(_MUNDIAL_NOMBRES)
+        lg['Liga'] = lg['Llave_cat'].map(_liga_nombre)
+
     orden = g.groupby('Mundial')['Inicio'].min().sort_values().index.tolist()
 
     cols = st.columns(len(orden))
     for col, m in zip(cols, orden):
         x = g[g['Mundial'] == m]
+        n_lig = int((lg['Mundial'] == m).sum()) if len(lg) else 0
         col.metric(m, f"Torneos {x['N_Torneo'].min()} al {x['N_Torneo'].max()}",
-                   f"{len(x)} torneos · {x['Inicio'].min():%m/%Y} a {x['Fin'].max():%m/%Y}", delta_color="off")
+                   f"{len(x)} torneos · {n_lig} ligas · {x['Inicio'].min():%m/%Y} a {x['Fin'].max():%m/%Y}", delta_color="off")
 
     fig = go.Figure()
-    for i, m in enumerate(orden):
+    paso = 0.3
+    y0 = 0.0
+    ticks, textos = [], []
+    for m in orden:
         x = g[g['Mundial'] == m].sort_values('N_Torneo')
+        li = lg[lg['Mundial'] == m].sort_values('Inicio') if len(lg) else lg
         color = _MUNDIAL_COLORES.get(m, '#7F8C8D')
-        fig.add_shape(type='rect', x0=x['Inicio'].min() - pd.Timedelta(days=12), x1=x['Fin'].max() + pd.Timedelta(days=12),
-                      y0=i - 0.46, y1=i + 0.46, fillcolor=color, opacity=0.13, line=dict(color=color, width=1))
-        y = [i + (-0.34, -0.17, 0, 0.17, 0.34)[k % 5] for k in range(len(x))]
-        fig.add_scatter(x=x['Inicio'], y=y, mode='markers+text', name=m, text=["T" + str(n) for n in x['N_Torneo']],
+        # carriles de ligas: cada liga en el primer carril libre
+        carriles, fin_c = [], []
+        for _, r in li.iterrows():
+            for k, f in enumerate(fin_c):
+                if r['Inicio'] > f + pd.Timedelta(days=45):
+                    carriles.append(k); fin_c[k] = r['Fin']; break
+            else:
+                carriles.append(len(fin_c)); fin_c.append(r['Fin'])
+        n_car = len(fin_c)
+        alto = 5 * paso + (0.35 + n_car * paso if n_car else 0) + 0.3
+        x_ini = min([x['Inicio'].min()] + ([li['Inicio'].min()] if n_car else []))
+        x_fin = max([x['Fin'].max()] + ([li['Fin'].max()] if n_car else []))
+        fig.add_shape(type='rect', x0=x_ini - pd.Timedelta(days=15), x1=x_fin + pd.Timedelta(days=15), y0=y0, y1=y0 + alto,
+                      fillcolor=color, opacity=0.13, line=dict(color=color, width=1))
+        yt = [y0 + 0.25 + (k % 5) * paso for k in range(len(x))]
+        fig.add_scatter(x=x['Inicio'], y=yt, mode='markers+text', name=m, text=["T" + str(n) for n in x['N_Torneo']],
                         textposition='top center', textfont=dict(size=9), marker=dict(size=8, color=color),
                         customdata=x[['N_Torneo', 'Tier']].values,
                         hovertemplate="<b>Torneo %{customdata[0]}</b><br>%{customdata[1]}<br>%{x|%m/%Y}<extra>" + m + "</extra>")
-    fig.update_yaxes(tickmode='array', tickvals=list(range(len(orden))), ticktext=orden, range=[-0.6, len(orden) - 0.4],
-                     autorange='reversed')
+        base = y0 + 0.25 + 5 * paso + 0.1
+        for (_, r), k in zip(li.iterrows(), carriles):
+            yy = base + k * paso
+            fig.add_scatter(x=[r['Inicio'], r['Fin']], y=[yy, yy], mode='lines+text', text=[r['Liga'], ''],
+                            textposition='top right', textfont=dict(size=10), line=dict(color=color, width=7),
+                            hovertemplate=f"<b>Liga {r['Liga']}</b><br>{r['Inicio']:%m/%Y} a {r['Fin']:%m/%Y}<extra>{m}</extra>")
+        ticks.append(y0 + alto / 2); textos.append(m)
+        y0 += alto + 0.25
+    fig.update_yaxes(tickmode='array', tickvals=ticks, ticktext=textos, range=[y0, -0.1], zeroline=False, showgrid=False)
     fig.update_xaxes(title='')
-    fig.update_yaxes(zeroline=False, showgrid=False)
-    fig.update_layout(height=140 + 190 * len(orden), showlegend=False, margin=dict(t=20, b=20))
+    fig.update_layout(height=int(60 + 62 * y0), showlegend=False, margin=dict(t=20, b=20))
     st.plotly_chart(fig, width="stretch")
 
-    with st.expander("📋 Ver torneos por Mundial"):
+    with st.expander("📋 Ver torneos y ligas por Mundial"):
         det = g.sort_values('N_Torneo')[['N_Torneo', 'Mundial', 'Tier', 'Inicio', 'Fin']].copy()
+        det.insert(0, 'Tipo', 'Torneo')
+        det['Evento'] = 'Torneo ' + det['N_Torneo'].astype(str)
+        det = det[['Tipo', 'Evento', 'Mundial', 'Tier', 'Inicio', 'Fin']]
+        if len(lg):
+            dl = lg.sort_values('Inicio')[['Liga', 'Mundial', 'Inicio', 'Fin']].rename(columns={'Liga': 'Evento'})
+            dl.insert(0, 'Tipo', 'Liga'); dl['Tier'] = ''
+            det = pd.concat([det, dl[det.columns]], ignore_index=True)
         det['Inicio'] = det['Inicio'].dt.strftime('%m/%Y')
         det['Fin'] = det['Fin'].dt.strftime('%m/%Y')
-        det = det.rename(columns={'N_Torneo': 'Torneo'})
         st.dataframe(det, width="stretch", hide_index=True, height=360)
-    st.caption("Cada punto es un torneo numerado, colocado en el mes en que se jugó. Las fechas del historial son mensuales, "
-               "por eso varios torneos comparten mes. Un torneo pertenece al Mundial que indica su columna aka_mundial.")
+    st.caption("Los puntos son torneos numerados (colocados en el mes en que se jugaron) y las barras son ligas, del mes de su primera "
+               "jornada al de la última (jugada o programada). Las fechas del historial son mensuales, por eso varios torneos comparten mes. "
+               "Un evento pertenece al Mundial que indica su columna aka_mundial; una liga puede terminar ya dentro del siguiente Mundial.")
 
 
 def show():
@@ -784,7 +839,7 @@ def show():
     st.markdown("---")
     st.markdown("#### 🗓️ 5 · Qué torneos pertenecen a qué Mundial")
     st.subheader("Línea de tiempo de los Mundiales")
-    _mundiales_timeline(df_torneo_all)
+    _mundiales_timeline(df_torneo_all, df[df['league'] == 'LIGA'].copy())
 
     # ══ PARTE 3 — Cuándo y qué se juega ══
     st.markdown("---")
