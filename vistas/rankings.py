@@ -76,6 +76,8 @@ def show():
     st.header("Ranking Elo")
 
     meses_elo = [
+        ("elo/Diciembre26.png", "Diciembre 26"),
+        ("elo/Noviembre26.png", "Noviembre 26"),
         ("elo/Octubre26.png", "Octubre 26"),
         ("elo/Septiembre26.png", "Septiembre 26"),
         ("elo/Agosto26.png",    "Agosto 26"),
