@@ -103,6 +103,64 @@ def finales_recientes(df, limite=8):
     return out[cols].reset_index(drop=True)
 
 
+
+_MUNDIAL_NOMBRES = {"Origenes": "Orígenes", "Generaciones": "Generaciones", "Monotype_I": "Monotype I"}
+_MUNDIAL_COLORES = {"Orígenes": "#E67E22", "Generaciones": "#3498DB", "Monotype I": "#9B59B6"}
+
+
+def _mundiales_timeline(df_torneo):
+    """Torneos numerados agrupados por Mundial (columna aka_mundial) sobre una línea de tiempo."""
+    if df_torneo.empty or 'aka_mundial' not in df_torneo.columns or 'date' not in df_torneo.columns:
+        st.info("No hay datos de Mundial para mostrar.")
+        return
+    t = df_torneo.dropna(subset=['N_Torneo']).copy()
+    t['date'] = pd.to_datetime(t['date'], errors='coerce')
+    g = t.groupby('N_Torneo').agg(
+        Mundial=('aka_mundial', lambda x: x.dropna().mode().iloc[0] if x.notna().any() else ''),
+        Inicio=('date', 'min'), Fin=('date', 'max'),
+        Tier=('Tier', lambda x: x.dropna().mode().iloc[0] if x.notna().any() else '')).reset_index()
+    g = g[g['Mundial'].isin(_MUNDIAL_NOMBRES)].copy()
+    if g.empty:
+        st.info("No hay datos de Mundial para mostrar.")
+        return
+    g['Mundial'] = g['Mundial'].map(_MUNDIAL_NOMBRES)
+    g['N_Torneo'] = g['N_Torneo'].astype(int)
+    orden = g.groupby('Mundial')['Inicio'].min().sort_values().index.tolist()
+
+    cols = st.columns(len(orden))
+    for col, m in zip(cols, orden):
+        x = g[g['Mundial'] == m]
+        col.metric(m, f"Torneos {x['N_Torneo'].min()} al {x['N_Torneo'].max()}",
+                   f"{len(x)} torneos · {x['Inicio'].min():%m/%Y} a {x['Fin'].max():%m/%Y}", delta_color="off")
+
+    fig = go.Figure()
+    for i, m in enumerate(orden):
+        x = g[g['Mundial'] == m].sort_values('N_Torneo')
+        color = _MUNDIAL_COLORES.get(m, '#7F8C8D')
+        fig.add_shape(type='rect', x0=x['Inicio'].min() - pd.Timedelta(days=12), x1=x['Fin'].max() + pd.Timedelta(days=12),
+                      y0=i - 0.46, y1=i + 0.46, fillcolor=color, opacity=0.13, line=dict(color=color, width=1))
+        y = [i + (-0.34, -0.17, 0, 0.17, 0.34)[k % 5] for k in range(len(x))]
+        fig.add_scatter(x=x['Inicio'], y=y, mode='markers+text', name=m, text=["T" + str(n) for n in x['N_Torneo']],
+                        textposition='top center', textfont=dict(size=9), marker=dict(size=8, color=color),
+                        customdata=x[['N_Torneo', 'Tier']].values,
+                        hovertemplate="<b>Torneo %{customdata[0]}</b><br>%{customdata[1]}<br>%{x|%m/%Y}<extra>" + m + "</extra>")
+    fig.update_yaxes(tickmode='array', tickvals=list(range(len(orden))), ticktext=orden, range=[-0.6, len(orden) - 0.4],
+                     autorange='reversed')
+    fig.update_xaxes(title='')
+    fig.update_yaxes(zeroline=False, showgrid=False)
+    fig.update_layout(height=140 + 190 * len(orden), showlegend=False, margin=dict(t=20, b=20))
+    st.plotly_chart(fig, width="stretch")
+
+    with st.expander("📋 Ver torneos por Mundial"):
+        det = g.sort_values('N_Torneo')[['N_Torneo', 'Mundial', 'Tier', 'Inicio', 'Fin']].copy()
+        det['Inicio'] = det['Inicio'].dt.strftime('%m/%Y')
+        det['Fin'] = det['Fin'].dt.strftime('%m/%Y')
+        det = det.rename(columns={'N_Torneo': 'Torneo'})
+        st.dataframe(det, width="stretch", hide_index=True, height=360)
+    st.caption("Cada punto es un torneo numerado, colocado en el mes en que se jugó. Las fechas del historial son mensuales, "
+               "por eso varios torneos comparten mes. Un torneo pertenece al Mundial que indica su columna aka_mundial.")
+
+
 def show():
     df_raw = load_data()
     df = normalize_columns(df_raw.copy())
@@ -721,6 +779,12 @@ def show():
   Joscake y Angello77 suman una final perdida. Lo mismo vale para cualquier final con empate en el máximo de victorias.
 - Las finales de **Ascenso** y las de liga no se incluyen.
             """)
+
+    # Capítulo 5 — línea de tiempo: qué torneos pertenecen a qué Mundial
+    st.markdown("---")
+    st.markdown("#### 🗓️ 5 · Qué torneos pertenecen a qué Mundial")
+    st.subheader("Línea de tiempo de los Mundiales")
+    _mundiales_timeline(df_torneo_all)
 
     # ══ PARTE 3 — Cuándo y qué se juega ══
     st.markdown("---")
