@@ -97,7 +97,9 @@ GRUPOS = [
         "titulo": "🌟 Torneos Especiales",
         "color": "#1ABC9C",
         "items": [
-            ("roleplay", "🎭", "Roleplay",
+            ("roleplay104", "🎭", "Roleplay T104",
+             ["🎭 175 personajes con su equipo", "🏆 Ranking por tiers", "⚔️ Champions National Dex"]),
+            ("roleplay", "🎭", "Roleplay (T80)",
              ["🎭 Torneo de draft por tiers", "📋 Equipos y Pokémon", "🏆 Formato VGC"]),
             ("guerra_mafias", "⚔️", "Guerra de Mafias 3",
              ["🕴️ 4 mafias de 8 jugadores", "👥 8 grupos de fase de grupos", "📊 Posiciones y batallas"]),

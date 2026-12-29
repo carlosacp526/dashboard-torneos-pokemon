@@ -95,7 +95,8 @@ p_rankings = _pagina("rankings", "Histórico", "leaderboard", "rankings")
 p_elo = _pagina("elo", "Ranking Elo", "speed", "elo")
 p_prediccion = _pagina("prediccion", "Predicción", "psychology", "prediccion")
 p_tcg = _pagina("tcg", "Carta TCG", "style", "tcg")
-p_roleplay = _pagina("roleplay", "Roleplay", "masks", "roleplay")
+p_roleplay = _pagina("roleplay", "Roleplay (T80)", "masks", "roleplay")
+p_roleplay104 = _pagina("roleplay104", "Roleplay T104", "theater_comedy", "roleplay-104")
 p_mafias = _pagina("guerra_mafias", "Guerra de Mafias 3", "groups", "guerra-mafias")
 p_pendientes = _pagina("pendientes", "Pendientes", "schedule", "pendientes")
 p_tiermaker = _pagina("tiermaker", "Tier Maker", "view_list", "tiermaker")
@@ -145,6 +146,7 @@ st.session_state["_pages"] = {
     "prediccion": p_prediccion,
     "tcg": p_tcg,
     "roleplay": p_roleplay,
+    "roleplay104": p_roleplay104,
     "guerra_mafias": p_mafias,
    "pendientes": p_pendientes,
    "tiermaker": p_tiermaker,
@@ -170,7 +172,7 @@ pg = st.navigation({
     "Competencia": [p_en_curso, p_reglamento, p_rankings, p_ligas, p_torneos, p_mis_torneos, p_cypher, p_ascenso, p_ladder_ascenso, p_seeding],
     # Sección grande para eventos fuera de la competencia regular. Cada evento es una subsección (página):
     # hoy Roleplay; el Torneo 100 se suma aquí cuando esté la info.
-    "Torneos especiales": [p_roleplay, p_mafias],
+    "Torneos especiales": [p_roleplay104, p_roleplay, p_mafias],
     "Rankings y calidad": [p_elo, p_calidad, p_tiermaker, p_fairplay],
     "Organización": [p_prediccion, p_pendientes, p_retencion, p_playoff_odds, p_tier_recomendador, p_scouting, p_auditoria],
 })
