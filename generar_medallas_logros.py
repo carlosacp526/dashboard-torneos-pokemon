@@ -173,6 +173,8 @@ GLIFOS = {
     "LI21": lambda d, p: _glifo_cifra(d, p, "150", "LIGA"),
     "LI22": lambda d, p: _glifo_cifra(d, p, "60", "VICT."),
     "LI23": lambda d, p: _glifo_cifra(d, p, "10", "MVP"),
+    "PA19": lambda d, p: _glifo_cifra(d, p, "500", "BATALLAS"),
+    "PA20": lambda d, p: _glifo_cifra(d, p, "1000", "BATALLAS"),
     "RK21": lambda d, p: _glifo_cifra(d, p, "1400", "ELO"),
     "PR14": lambda d, p: _glifo_cifra(d, p, "150", "LOGROS"),
     "PR15": lambda d, p: _glifo_cifra(d, p, "3K", "XP"),

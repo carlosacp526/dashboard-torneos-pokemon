@@ -380,6 +380,8 @@ LOGROS = [
 {"id":"RP24","num":279,"cat":"Replay","rareza":"Legendario","icon":"🧿","xp":1600, "name":"Amuleto de la Suerte", "desc":"Gana 25 batallas con el mismo Pokémon en el equipo"},
 {"id":"RP25","num":280,"cat":"Replay","rareza":"Legendario","icon":"🔥","xp":1600, "name":"Leyenda del Equipo", "desc":"Gana 50 batallas con el mismo Pokémon en el equipo"},
 {"id":"RP26","num":281,"cat":"Replay","rareza":"Oro","icon":"🧩","xp":800, "name":"Todo Terreno", "desc":"Gana 10 batallas con cada uno de 3 Pokémon distintos"},
+{"id":"PA19","num":282,"cat":"Participación","rareza":"Legendario","icon":"🎖️","xp":2000, "name":"Medio Millar de Combates", "desc":"Juega 500 batallas en total"},
+{"id":"PA20","num":283,"cat":"Participación","rareza":"Legendario","icon":"🏟️","xp":3500, "name":"Mil Combates", "desc":"Juega 1000 batallas en total"},
 
 ]
 
@@ -2160,6 +2162,8 @@ def evaluar_logros(
         r["RP24"] = _max_vic_esp >= 25
         r["RP25"] = _max_vic_esp >= 50
         r["RP26"] = _n_esp_10v >= 3
+    r["PA19"] = total >= 500
+    r["PA20"] = total >= 1000
 
     # ── TO26-33 ──────────────────────────────────────────────────────────
     _regex_elim_bronce = 'octavos de final|cuartos de final|dieciseisavos de final|treintaidosavo'
@@ -2638,6 +2642,8 @@ def evaluar_logros(
     for _i_, _u_ in (("RP23", 10), ("RP24", 25), ("RP25", 50)):
         _d(_i_, _max_vic_esp, _u_, f"Victorias con el mismo Pokémon en el equipo: {_max_vic_esp}")
     _d("RP26", _n_esp_10v, 3, f"Pokémon con 10+ victorias: {_n_esp_10v}")
+    _d("PA19", total, 500, f"{total} batalla(s) jugada(s)")
+    _d("PA20", total, 1000, f"{total} batalla(s) jugada(s)")
 
     return r, detalles
 
