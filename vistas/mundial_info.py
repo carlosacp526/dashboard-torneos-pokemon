@@ -526,7 +526,7 @@ MONOTYPE1_POSICIONES = {
 
         "Dino agente":     "Top8",
         "Lolo":     "Top8",
-        "MilanesaVGC":     "Top8",
+        "Hunter Walls":     "Top8",
         "Saga":     "Top8",
 
 
@@ -651,7 +651,7 @@ MONOTYPE1_POSICIONES = {
 
         "Bloody Cheese":     "Top8",
         "Ger":     "Top8",
-        "MilanesaVGC":     "Top8",
+        "Hunter Walls":     "Top8",
         "Roy Kasoy":     "Top8",
 
         "Angello77":     "Top16",
@@ -1018,7 +1018,7 @@ MONOTYPE1_POSICIONES = {
         "SasoriVzla7":     "Top4",
 
         "Fur4nko":     "Top8",
-        "MilanesaVGC":     "Top8",
+        "Hunter Walls":     "Top8",
         "mtdrumr":     "Top8",
         "Okari958":     "Top8",
 
