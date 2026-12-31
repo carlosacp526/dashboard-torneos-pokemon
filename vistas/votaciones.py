@@ -108,7 +108,13 @@ def show():
         return
     estado = cfg["estado"]
 
-    t_votar, t_nom, t_res, t_org = st.tabs(["🗳️ Votar", "📋 Nominados", "📊 Resultados", "🔒 Organizador"])
+    t_votar, t_nom, t_res, t_org, t_premios = st.tabs(["🗳️ Votar", "📋 Nominados", "📊 Resultados", "🔒 Organizador",
+                                                       "🏅 Premios Poketubi 2026"])
+
+    # ── Premios Poketubi (referencia; se vota por WhatsApp) ────────────────────────────
+    with t_premios:
+        from vistas import premios_2026
+        premios_2026.mostrar()
 
     # ── Nominados ──────────────────────────────────────────────────────────────────────
     with t_nom:
