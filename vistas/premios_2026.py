@@ -11,7 +11,7 @@ CATEGORIAS = [
          ("Chris FPS", "6 torneos ganados · 101 victorias"),
          ("Angello77", "2 torneos, 1 liga y 1 ascenso · 111 victorias"),
          ("Akaru", "3 torneos y 2 ascensos · 101 victorias"),
-         ("Fur4nko", "1 torneo, 1 liga y 1 ascenso · 108 victorias"),
+         ("Fur4nko", "campeón del Mundial de Generaciones, 1 liga y 1 ascenso · 108 victorias"),
          ("SasoriVzla7", "3 torneos · 143 victorias, el que más ganó del año"),
      ]},
     {"icono": "🎮", "titulo": "Mejor Jugador de VGC",
